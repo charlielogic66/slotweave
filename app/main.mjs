@@ -1,0 +1,316 @@
+import { offset, time, WEEK, pad, isoDay, readable, DAY, STEP, MINUTE } from '../core/clock.mjs'
+import { build, DURATIONS, MAX_PEOPLE, FIRST, LAST } from '../core/plan.mjs'
+import { encode, decode } from '../core/share.mjs'
+import { summary, calendar } from '../core/export.mjs'
+
+const $ = id => document.getElementById(id)
+const create = (tag, cls, value) => {
+  const el = document.createElement(tag)
+  if (cls) el.className = cls
+  if (value !== undefined) el.textContent = value
+  return el
+}
+function icon(ref) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  const use = document.createElementNS(ns, 'use')
+  svg.setAttribute('aria-hidden', 'true')
+  use.setAttribute('href','#' + ref)
+  svg.append(use)
+  return svg
+}
+const weekdaysOnly = [1,2,3,4,5]
+const daily = DAY * MINUTE
+const sizeOfDay = DAY / STEP
+const tomorrow = new Date(Date.now() + daily)
+while (!weekdaysOnly.includes(tomorrow.getUTCDay())) tomorrow.setUTCDate(tomorrow.getUTCDate()+1)
+const sample = {
+  title:'Design review', date:isoDay(tomorrow), duration:60, people:[
+    {label:'New York',zone:'America/New_York',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'London',zone:'Europe/London',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'Helsinki',zone:'Europe/Helsinki',start:'10:00',end:'19:00',days:weekdaysOnly}
+  ]
+}
+let board, slot, editing, ampm = false, notification
+const localTime = n => time(n, ampm)
+const snapshot = () => ({...board.plan, at:slot.at})
+const tracks = []
+const pct = n => n * 100 / sizeOfDay + '%'
+
+function notify(text) {
+  clearTimeout(notification)
+  $('toast').textContent = text
+  $('toast').hidden = false
+  notification = setTimeout(() => { $('toast').hidden = true }, 4200)
+}
+function display(input) {
+  const next = build(input)
+  board = next
+  $('warning').hidden = true
+  const {plan, base, picks} = board
+  $('title').textContent = plan.title
+  $('day').textContent = readable(base) + ', ' + plan.date.slice(0,4)
+  $('prev').disabled = plan.date === FIRST
+  $('next').disabled = $('best').disabled = plan.date === LAST
+  $('date').value = plan.date
+  $('duration').value = plan.duration
+  $('add').disabled = plan.people.length === MAX_PEOPLE
+  $('rows').replaceChildren()
+  tracks.length = 0
+  plan.people.forEach(row)
+  $('suggest').textContent = picks[0].conflicts ? 'Closest fits' : 'Suggested starts'
+  $('picks').replaceChildren(...picks.map(s => {
+    const el = create('button', '', s.at + ' UTC')
+    el.onclick = () => select(s)
+    return el
+  }))
+  select(board.chosen)
+}
+// Changes to constraints rerank suggestions. Changing the title or time
+// format alone should never move a manually selected meeting.
+function revise(changes) { display({...board.plan, at:undefined, ...changes}) }
+function row(p, k) {
+  const cells = board.clocks[k]
+  const container = create('div','grid row')
+  const edit = create('button','location')
+  edit.setAttribute('aria-label','Edit ' + p.label)
+  edit.title = p.zone + ' · ' + p.start + '–' + p.end
+  edit.onclick = () => editor(k)
+  const label = create('span','',p.label)
+  const info = create('small')
+  label.append(info)
+  edit.append(label, icon('edit'))
+  const strip = create('div','track')
+  strip.tabIndex = 0
+  strip.setAttribute('role','slider')
+  strip.setAttribute('aria-label','UTC start for ' + p.label)
+  strip.setAttribute('aria-valuemin','0')
+  strip.setAttribute('aria-valuemax',sizeOfDay-1)
+  // Consecutive slices are coalesced, including across a skipped local hour.
+  for (let i=0; i<sizeOfDay;) {
+    if (cells[i].cost === null) { i++; continue }
+    const begin = i
+    while (i<sizeOfDay && cells[i].cost !== null) i++
+    const span = create('span','shift')
+    span.style.left = pct(begin)
+    span.style.width = pct(i-begin)
+    strip.append(span)
+  }
+  const selection = create('span','selection')
+  strip.append(selection)
+  function target(event) {
+    const bounds = strip.getBoundingClientRect()
+    const n = Math.floor((event.clientX-bounds.left)*sizeOfDay/bounds.width)
+    return board.slots[Math.max(0,Math.min(sizeOfDay-1,n))]
+  }
+  strip.onpointerdown = ev => {
+    if (ev.button !== 0) return
+    strip.setPointerCapture(ev.pointerId)
+    select(target(ev))
+  }
+  strip.onpointermove = ev => {
+    const hover = target(ev)
+    strip.title = hover.at + ' UTC · ' + p.label + ' ' + localTime(cells[hover.i].wall)
+    if (strip.hasPointerCapture(ev.pointerId) && slot.i !== hover.i) select(hover)
+  }
+  strip.onkeydown = ev => {
+    const moves = {ArrowRight:1,ArrowUp:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4,Home:-slot.i,End:sizeOfDay-1-slot.i}
+    if (!Object.hasOwn(moves,ev.key)) return
+    ev.preventDefault()
+    select(board.slots[Math.min(sizeOfDay-1,Math.max(0,slot.i+moves[ev.key]))])
+  }
+  const times = create('div','meeting')
+  tracks.push({info, strip, selection, times})
+  container.append(edit, strip, times)
+  $('rows').append(container)
+}
+function select(s) {
+  slot = s
+  const count = board.plan.duration / STEP
+  const cut = Math.min(count,sizeOfDay-s.i)
+  for (const [k, r] of s.rows.entries()) {
+    const {info,strip,selection,times} = tracks[k]
+    const {from,to,outside} = r
+    info.textContent = offset(from.offset) + (from.offset === to.offset ? '' : ' → ' + offset(to.offset))
+    selection.style.left = pct(s.i)
+    selection.style.width = pct(cut)
+    selection.classList.toggle('end',cut < count)
+    strip.setAttribute('aria-valuenow',s.i)
+    strip.setAttribute('aria-valuetext',s.at + ' UTC, ' + localTime(from.wall) + ' local')
+    times.classList.toggle('late',outside > 0)
+    const dateSpan = readable(from.midnight) + (to.midnight !== from.midnight ? ' → ' + readable(to.midnight) : '')
+    times.replaceChildren(localTime(from.wall) + ' – ' + localTime(to.wall),
+      create('small','', dateSpan + (outside ? ' · ' + outside + ' min outside' : '')))
+  }
+  $('at').value = s.at
+  const center = s.i + cut/2
+  const w = $('ticks').clientWidth
+  const x = Math.min(w-35, Math.max(35,center*w/sizeOfDay))
+  $('marker').style.left = x + 'px'
+  $('marker').textContent = s.at + ' UTC'
+  $('ticks').replaceChildren()
+  for (let h=0; h<=24; h+= w<460 ? 4 : 3) {
+    if (Math.abs(h*w/24-x)<55) continue
+    const tick = create('span','',pad(h))
+    tick.style.left = h*100/24+'%'
+    $('ticks').append(tick)
+  }
+  ;[...$('picks').children].forEach((el,k)=>{
+    const on = s.i === board.picks[k].i
+    el.classList.toggle('selected',on)
+    el.setAttribute('aria-pressed',on)
+  })
+  const n = s.rows.length
+  const status = s.conflicts ? s.conflicts + ' of ' + n + ' outside working hours' :
+    n === 1 ? 'Within working hours' : 'All ' + n + ' locations available'
+  $('status').replaceChildren(icon(s.conflicts ? 'dial' : 'done'),status)
+  $('status').closest('.result').classList.toggle('conflict',!!s.conflicts)
+  $('range').textContent = s.at + ' – ' + time(s.i*STEP+board.plan.duration) + ' UTC'
+  const finish = isoDay(s.end) !== board.plan.date ? ' → ' + readable(s.end) : ''
+  const extra = s.conflicts ? ' · ' + s.lost + ' min outside across schedules' : ''
+  $('detail').textContent = readable(s.start) + finish + ' · ' + board.plan.duration + ' min' + extra
+}
+function editor(k) {
+  const p = board.plan.people[k] ?? {zone:'',label:'',start:'09:00',end:'17:00',days:weekdaysOnly}
+  editing = k
+  $('person-title').textContent = k < 0 ? 'Add location' : 'Edit location'
+  $('remove').hidden = k < 0 || board.plan.people.length === 1
+  $('zone').value = p.zone
+  $('name').value = p.label
+  $('start').value = p.start
+  $('end').value = p.end
+  $('issue').textContent = ''
+  for (const box of $('week').querySelectorAll('input')) box.checked = p.days.includes(Number(box.value))
+  $('person').showModal()
+  $('zone').select()
+}
+const known = Intl.supportedValuesOf?.('timeZone') ?? []
+const zones = new Set(['UTC', ...known, ...sample.people.map(p=>p.zone), 'Asia/Tokyo','Asia/Kolkata','Europe/Kyiv','America/Los_Angeles','Australia/Sydney'])
+for (const name of zones) $('zones').append(new Option(name,name))
+for (const k of [1,2,3,4,5,6,0]) {
+  const el = create('label')
+  const box = create('input')
+  box.type = 'checkbox'
+  box.value = k
+  el.append(box,create('span','',WEEK[k]))
+  $('week').append(el)
+}
+$('zone').onchange = () => {
+  if (!$('name').value) $('name').value = $('zone').value.split('/').pop().replaceAll('_',' ')
+}
+$('schedule').onsubmit = event => {
+  event.preventDefault()
+  const people = [...board.plan.people]
+  people[editing < 0 ? people.length : editing] = {
+    label:$('name').value, zone:$('zone').value.trim(), start:$('start').value, end:$('end').value,
+    days:[...$('week').querySelectorAll('input:checked')].map(el=>Number(el.value))
+  }
+  try {
+    revise({people})
+    $('person').close()
+  } catch(e) { $('issue').textContent = e.message }
+}
+$('remove').onclick = () => {
+  revise({people:board.plan.people.filter((_,k)=>k!==editing)})
+  $('person').close()
+}
+$('add').onclick = () => editor(-1)
+$('help').onclick = () => $('guide').showModal()
+for (const el of document.querySelectorAll('[data-close]')) el.onclick = () => el.closest('dialog').close()
+$('rename').onclick = () => {
+  $('meeting').value = board.plan.title
+  $('name-dialog').showModal()
+  $('meeting').select()
+}
+$('naming').onsubmit = event => {
+  event.preventDefault()
+  try {
+    display({...snapshot(), title:$('meeting').value})
+    $('name-dialog').close()
+  } catch(e) { $('meeting').setCustomValidity(e.message); $('meeting').reportValidity() }
+}
+$('meeting').oninput = () => $('meeting').setCustomValidity('')
+$('format').textContent = '24h'
+$('format').onclick = () => {
+  ampm = !ampm
+  $('format').textContent = ampm ? '12h' : '24h'
+  select(slot)
+}
+for (const duration of DURATIONS) $('duration').append(new Option(duration + ' min',duration))
+$('duration').onchange = () => revise({duration:Number($('duration').value)})
+for (let i=0;i<sizeOfDay;i++) $('at').append(new Option(time(i*STEP)))
+$('at').onchange = () => select(board.slots[$('at').selectedIndex])
+$('date').min = FIRST
+$('date').max = LAST
+$('date').onchange = () => {
+  if ($('date').validity.valid) revise({date:$('date').value})
+}
+$('date').onblur = () => { if (!$('date').validity.valid) $('date').value = board.plan.date }
+$('prev').onclick = () => revise({date:isoDay(board.base - daily)})
+$('next').onclick = () => revise({date:isoDay(board.base + daily)})
+$('best').onclick = () => {
+  for (let i=1;i<=14;i++) {
+    const date = isoDay(board.base + i*daily)
+    if (date > LAST) break
+    const next = {...board.plan,date,at:undefined}
+    if (!build(next).chosen.conflicts) { display(next); return }
+  }
+  notify('No full overlap found in the next 14 days within the supported date range.')
+}
+
+function download(name, type, value) {
+  const a = create('a')
+  a.href = URL.createObjectURL(new Blob([value],{type}))
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text)
+    notify(message)
+  } catch {
+    $('buffer').value = text
+    $('manual').showModal()
+    $('buffer').select()
+  }
+}
+$('save').onclick = () => download('slotweave.json','application/json',JSON.stringify(snapshot(),null,2))
+$('open').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const file = $('file').files[0]
+  if (!file) return
+  $('file').value = ''
+  try {
+    if (file.size > 65536) throw Error('Use a JSON plan smaller than 64 KiB.')
+    display(JSON.parse(await file.text()))
+    notify('Plan opened')
+  } catch(e) { notify('Could not open this plan. ' + (e instanceof SyntaxError ? 'Invalid JSON.' : e.message)) }
+}
+$('times').onclick = () => copyText(summary(board.plan,slot),'Copied the meeting and local times')
+$('ics').onclick = () => {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')
+  download('meeting-'+board.plan.date+'.ics','text/calendar;charset=utf-8',calendar(board.plan,slot,id))
+}
+// Never put local paths or loopback addresses on the clipboard.
+if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+  $('share').replaceChildren(icon('copy'),'Copy plan')
+  $('share').title = 'Copy JSON for another Slotweave user'
+  $('share').onclick = () => copyText(JSON.stringify(snapshot(),null,2),'Copied JSON with names and schedules')
+} else {
+  $('share').title = 'Copy a link containing the names and schedules'
+  $('share').onclick = () => copyText(location.origin + location.pathname + encode(snapshot()),'Copied link with names and schedules')
+}
+function loadPlan() {
+  try { display(location.hash ? decode(location.hash) : sample) }
+  catch {
+    if (!board) display(sample)
+    $('warning').textContent = 'Could not load this link. The plan below is unchanged. Try opening a JSON plan instead.'
+    $('warning').hidden = false
+  }
+}
+window.addEventListener('hashchange', loadPlan)
+window.addEventListener('resize', () => select(slot))
+loadPlan()
