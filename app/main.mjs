@@ -103,15 +103,30 @@ function row(p, k) {
     const n = Math.floor((event.clientX-bounds.left)*sizeOfDay/bounds.width)
     return board.slots[Math.max(0,Math.min(sizeOfDay-1,n))]
   }
+  // A vertical swipe should scroll the page without choosing a time.
+  let touchStart = null
   strip.onpointerdown = ev => {
+    if (!ev.isPrimary) return
     if (ev.button !== 0) return
     strip.setPointerCapture(ev.pointerId)
-    select(target(ev))
+    if (ev.pointerType === 'touch') touchStart = {x:ev.clientX,y:ev.clientY}
+    else select(target(ev))
   }
   strip.onpointermove = ev => {
+    if (!ev.isPrimary) return
+    if (touchStart) {
+      const dx = Math.abs(ev.clientX - touchStart.x)
+      if (dx < 7 || dx < Math.abs(ev.clientY - touchStart.y)) return
+      touchStart = null
+    }
     const hover = target(ev)
     strip.title = hover.at + ' UTC · ' + p.label + ' ' + localTime(cells[hover.i].wall)
     if (strip.hasPointerCapture(ev.pointerId) && slot.i !== hover.i) select(hover)
+  }
+  strip.onpointercancel = () => { touchStart = null }
+  strip.onpointerup = ev => {
+    if (ev.isPrimary && touchStart && Math.abs(ev.clientY-touchStart.y)<7) select(target(ev))
+    touchStart = null
   }
   strip.onkeydown = ev => {
     const moves = {ArrowRight:1,ArrowUp:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4,Home:-slot.i,End:sizeOfDay-1-slot.i}
@@ -136,11 +151,11 @@ function select(s) {
     selection.style.width = pct(cut)
     selection.classList.toggle('end',cut < count)
     strip.setAttribute('aria-valuenow',s.i)
-    strip.setAttribute('aria-valuetext',s.at + ' UTC, ' + localTime(from.wall) + ' local')
     times.classList.toggle('late',outside > 0)
     const dateSpan = readable(from.midnight) + (to.midnight !== from.midnight ? ' → ' + readable(to.midnight) : '')
     times.replaceChildren(localTime(from.wall) + ' – ' + localTime(to.wall),
       create('small','', dateSpan + (outside ? ' · ' + outside + ' min outside' : '')))
+    strip.setAttribute('aria-valuetext',[s.at + ' UTC',info.textContent,localTime(from.wall) + ' to ' + localTime(to.wall),times.lastChild.textContent].join(', '))
   }
   $('at').value = s.at
   const center = s.i + cut/2
@@ -177,6 +192,7 @@ function editor(k) {
   $('remove').hidden = k < 0 || board.plan.people.length === 1
   $('zone').value = p.zone
   $('name').value = p.label
+  suggestedName = ''
   $('start').value = p.start
   $('end').value = p.end
   $('issue').textContent = ''
@@ -195,8 +211,11 @@ for (const k of [1,2,3,4,5,6,0]) {
   el.append(box,create('span','',WEEK[k]))
   $('week').append(el)
 }
-$('zone').onchange = () => {
-  if (!$('name').value) $('name').value = $('zone').value.split('/').pop().replaceAll('_',' ')
+let suggestedName = ''
+$('zone').oninput = () => {
+  if (!zones.has($('zone').value) || ($('name').value && $('name').value !== suggestedName)) return
+  suggestedName = $('zone').value.split('/').pop().replaceAll('_',' ')
+  $('name').value = suggestedName
 }
 $('schedule').onsubmit = event => {
   event.preventDefault()
@@ -208,16 +227,19 @@ $('schedule').onsubmit = event => {
   try {
     revise({people})
     $('person').close()
+    $('rows').querySelectorAll('.location')[editing < 0 ? people.length-1 : editing].focus()
   } catch(e) { $('issue').textContent = e.message }
 }
 $('remove').onclick = () => {
   revise({people:board.plan.people.filter((_,k)=>k!==editing)})
   $('person').close()
+  $('rows').querySelectorAll('.location')[Math.min(board.plan.people.length-1, editing)].focus()
 }
 $('add').onclick = () => editor(-1)
 $('help').onclick = () => $('guide').showModal()
 for (const el of document.querySelectorAll('[data-close]')) el.onclick = () => el.closest('dialog').close()
 $('rename').onclick = () => {
+  $('meeting').setCustomValidity('')
   $('meeting').value = board.plan.title
   $('name-dialog').showModal()
   $('meeting').select()
@@ -304,6 +326,7 @@ if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(
   $('share').onclick = () => copyText(location.origin + location.pathname + encode(snapshot()),'Copied link with names and schedules')
 }
 function loadPlan() {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   try { display(location.hash ? decode(location.hash) : sample) }
   catch {
     if (!board) display(sample)

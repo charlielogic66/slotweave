@@ -174,3 +174,12 @@ dialog b { color:var(--ink) }
   .start { width:100%; justify-content:space-between }
   .tools { flex-wrap:wrap }
 }
+/* Keep date segments visible while editing with a keyboard. */
+.date input:focus-visible {
+  opacity:1; height:38px; top:50%; transform:translateY(-50%); padding:2px; outline:none;
+  font-size:.85rem; z-index:2; min-width:132px; left:50%; translate:-50% 0;
+}
+.date input:focus-visible::-webkit-calendar-picker-indicator {
+  position:static; width:16px; height:16px; margin:0;
+}
+#toast { pointer-events:none }
