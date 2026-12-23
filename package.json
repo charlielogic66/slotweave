@@ -1,12 +1,14 @@
 {
   "name": "slotweave",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "description": "Compare working hours across time zones and export an offline meeting plan.",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/bundle.mjs",
+    "weekly": "node scripts/plan.mjs examples/rotation.json",
     "demo": "node scripts/plan.mjs examples/design.json"
   },
   "engines": { "node": ">=20" }

@@ -155,6 +155,28 @@ test('series pin preserves UTC through a clock change and honors explicit strate
   assert.deepEqual(fixed.chosen.map(s => s.at), comparison.fixed.starts)
 })
 
+test('daytime exports its own UTC schedule and discloses the cost of avoiding nights', t => {
+  const path = calendarPath(t)
+  const args = ['examples/rotation.json', '--strategy', 'daytime']
+  const result = run([...args, '--json', '--ics', path])
+  assert.equal(result.status, 0, result.stderr)
+  const { strategy, comparison, chosen } = JSON.parse(result.stdout)
+  assert.equal(strategy, 'daytime')
+  assert.equal(comparison.rotating.nightMinutes, 360)
+  assert.equal(comparison.daytime.nightMinutes, 0)
+  assert.equal(comparison.daytime.outsideMinutes, 720)
+  assert.deepEqual(chosen.map(s => s.at), comparison.daytime.starts)
+  assert.equal(chosen[0].people[0].start.date, '2026-03-03')
+  const content = readFileSync(path, 'utf8')
+  const starts = [...content.matchAll(/^DTSTART:(\d{8}T\d{6}Z)/gm)].map(match => match[1])
+  assert.deepEqual(starts, chosen.map(s => s.start.replace(/[-:]/g, '').replace('.000', '')))
+
+  const table = run(args)
+  assert.equal(table.status, 0, table.stderr)
+  assert.match(table.stdout, /daytime\s+360\s+720\s+0\s+12\s+1\s+← selected/)
+  assert.match(table.stdout, /Check local dates/)
+})
+
 test('readable weekly report lists each UTC date plus the local schedule', () => {
   const result = run(['examples/design.json', '--weeks', '2', '--strategy', 'naive'])
   assert.equal(result.status, 0, result.stderr)

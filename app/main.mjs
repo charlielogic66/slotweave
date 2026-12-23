@@ -1,6 +1,8 @@
 import { offset, time, WEEK, pad, isoDay, readable, DAY, STEP, MINUTE } from '../core/clock.mjs'
 import { build, DURATIONS, MAX_PEOPLE, FIRST, LAST } from '../core/plan.mjs'
 import { encode, decode } from '../core/share.mjs'
+import { series, repetition, MAX_WEEKS } from '../core/series.mjs'
+import { weeklyPanel } from './weekly.mjs'
 import { summary, calendar } from '../core/export.mjs'
 
 const $ = id => document.getElementById(id)
@@ -33,7 +35,12 @@ const sample = {
 }
 let board, slot, editing, ampm = false, notification
 const localTime = n => time(n, ampm)
-const snapshot = () => ({...board.plan, at:slot.at})
+let schedule = null
+let strategy = 'rotating'
+const snapshot = () => ({
+  ...board.plan, at:slot.at,
+  ...(schedule ? {repeat:{weeks:schedule.weeks,strategy}} : {})
+})
 const tracks = []
 const pct = n => n * 100 / sizeOfDay + '%'
 
@@ -45,13 +52,25 @@ function notify(text) {
 }
 function display(input) {
   const next = build(input)
+  const repeat = repetition(input)
+  const weekly = repeat ? series({...next.plan,at:next.chosen.at},repeat.weeks) : null
+  schedule = weekly
+  strategy = repeat?.strategy ?? 'rotating'
+  $('once').setAttribute('aria-pressed',!weekly)
+  $('weekly').setAttribute('aria-pressed',!!weekly)
+  $('recurring').hidden = $('length').hidden = !weekly
+  $('try').hidden = $('single').hidden = !!weekly
+  $('try').disabled = input !== sample
+  if ($('try').disabled) $('try').hidden = true
+  if (weekly) $('weeks').value = weekly.weeks
   board = next
   $('warning').hidden = true
   const {plan, base, picks} = board
   $('title').textContent = plan.title
   $('day').textContent = readable(base) + ', ' + plan.date.slice(0,4)
   $('prev').disabled = plan.date === FIRST
-  $('next').disabled = $('best').disabled = plan.date === LAST
+  $('date').max = weekly ? isoDay(Date.parse(LAST) - (weekly.weeks-1)*7*daily) : LAST
+  $('next').disabled = $('best').disabled = plan.date === $('date').max
   $('date').value = plan.date
   $('duration').value = plan.duration
   $('add').disabled = plan.people.length === MAX_PEOPLE
@@ -65,10 +84,17 @@ function display(input) {
     return el
   }))
   select(board.chosen)
+  if (weekly) renderSeries(weekly,strategy,ampm)
 }
 // Changes to constraints rerank suggestions. Changing the title or time
 // format alone should never move a manually selected meeting.
-function revise(changes) { display({...board.plan, at:undefined, ...changes}) }
+function revise(changes) {
+  const input = schedule ? snapshot() : {...board.plan,at:undefined}
+  display({...input,...changes})
+}
+function refocusCity(k) {
+  $(schedule ? 'bars':'rows').querySelectorAll('.location')[k].focus()
+}
 function row(p, k) {
   const cells = board.clocks[k]
   const container = create('div','grid row')
@@ -227,13 +253,13 @@ $('schedule').onsubmit = event => {
   try {
     revise({people})
     $('person').close()
-    $('rows').querySelectorAll('.location')[editing < 0 ? people.length-1 : editing].focus()
+    refocusCity(editing < 0 ? people.length-1 : editing)
   } catch(e) { $('issue').textContent = e.message }
 }
 $('remove').onclick = () => {
   revise({people:board.plan.people.filter((_,k)=>k!==editing)})
   $('person').close()
-  $('rows').querySelectorAll('.location')[Math.min(board.plan.people.length-1, editing)].focus()
+  refocusCity(Math.min(board.plan.people.length-1, editing))
 }
 $('add').onclick = () => editor(-1)
 $('help').onclick = () => $('guide').showModal()
@@ -253,10 +279,11 @@ $('naming').onsubmit = event => {
 }
 $('meeting').oninput = () => $('meeting').setCustomValidity('')
 $('format').textContent = '24h'
-$('format').onclick = () => {
+$('series-format').onclick = $('format').onclick = () => {
   ampm = !ampm
   $('format').textContent = ampm ? '12h' : '24h'
   select(slot)
+  if (schedule) renderSeries(schedule,strategy,ampm)
 }
 for (const duration of DURATIONS) $('duration').append(new Option(duration + ' min',duration))
 $('duration').onchange = () => revise({duration:Number($('duration').value)})
@@ -312,9 +339,11 @@ $('file').onchange = async () => {
   } catch(e) { notify('Could not open this plan. ' + (e instanceof SyntaxError ? 'Invalid JSON.' : e.message)) }
 }
 $('times').onclick = () => copyText(summary(board.plan,slot),'Copied the meeting and local times')
-$('ics').onclick = () => {
+$('ics').onclick = $('series-ics').onclick = () => {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')
-  download('meeting-'+board.plan.date+'.ics','text/calendar;charset=utf-8',calendar(board.plan,slot,id))
+  const selection = schedule ? schedule[strategy].slots : slot
+  const name = (schedule ? 'series-' : 'meeting-')+board.plan.date+'.ics'
+  download(name,'text/calendar;charset=utf-8',calendar(board.plan,selection,id))
 }
 // Never put local paths or loopback addresses on the clipboard.
 if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
@@ -325,6 +354,39 @@ if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(
   $('share').title = 'Copy a link containing the names and schedules'
   $('share').onclick = () => copyText(location.origin + location.pathname + encode(snapshot()),'Copied link with names and schedules')
 }
+const renderSeries = weeklyPanel(document,{
+  el:create,icon,max:MAX_PEOPLE,onEdit:editor,
+  onMode(key) {
+    strategy = key
+    renderSeries(schedule,key,ampm)
+  }
+})
+for (let n=2; n<=MAX_WEEKS; n++) $('weeks').append(new Option(n+' weeks',n))
+for (let i=0; i<sizeOfDay; i++) $('pin').append(new Option(time(i*STEP)))
+$('weeks').value = 6
+$('weekly').onclick = $('weeks').onchange = () => {
+  try { display({...snapshot(),repeat:{weeks:Number($('weeks').value),strategy}}) }
+  catch (e) {
+    if (schedule) $('weeks').value = schedule.weeks
+    notify(e.message)
+  }
+}
+$('once').onclick = () => display({...snapshot(),repeat:undefined})
+$('more').onclick = () => editor(-1)
+$('pin').onchange = () => display({...snapshot(),at:$('pin').value})
+$('series-copy').onclick = () => {
+  const text = schedule[strategy].slots.map(s => summary({...board.plan,date:isoDay(s.start)},s)).join('\n\n')
+  copyText(text,'Copied '+schedule.weeks+' meetings with local times')
+}
+$('try').onclick = () => display({
+  title:'Weekly design review', date:'2026-03-04', duration:60,
+  repeat:{weeks:6,strategy:'rotating'},
+  people:[
+    {label:'Los Angeles',zone:'America/Los_Angeles',start:'08:00',end:'18:00',days:weekdaysOnly},
+    {label:'Madrid',zone:'Europe/Madrid',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'Tokyo',zone:'Asia/Tokyo',start:'09:00',end:'19:00',days:weekdaysOnly}
+  ]
+})
 function loadPlan() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   try { display(location.hash ? decode(location.hash) : sample) }

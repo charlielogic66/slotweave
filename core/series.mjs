@@ -1,7 +1,7 @@
 // Weekly schedules use UTC date anchors. Rebuild each local clock on its
 // actual date so each office can enter and leave daylight saving independently.
-import { build, check, LAST } from './plan.mjs'
-import { DAY, MINUTE, STEP, parseTime, utcDay, isoDay } from './clock.mjs'
+import { build, check, distance, LAST } from './plan.mjs'
+import { DAY, MINUTE, STEP, parseTime, utcDay, isoDay, local } from './clock.mjs'
 
 export const MAX_WEEKS = 16
 const MAX_STATES = 512
@@ -46,6 +46,35 @@ function summarizeSeries(slots) {
     lost += s.lost
   })
   return {slots,totals,worst:Math.max(...totals),lost,conflicts,changes}
+}
+
+// Count real elapsed slices, including late meetings that cross midnight
+// and both occurrences of repeated wall times. A planned night shift is OK.
+function atNight(slot,clocks,location) {
+  let minutes = 0
+  slot.rows.forEach((r,k)=>{
+    if (!r.outside || (location !== undefined && location !== k)) return
+    const size = (slot.end-slot.start)/(STEP*MINUTE)
+    for (let j=0; j<size; j++) {
+      const tick = clocks ? clocks[k][slot.i+j] : local(slot.start+j*STEP*MINUTE,r.person.zone)
+      if (tick.wall<360 && (clocks ? tick.cost : distance(tick,r.person))===null) minutes+=STEP
+    }
+  })
+  return minutes
+}
+
+export function nightMinutes(slot) { return atNight(slot) }
+export function nightAtLocation(slot,index) { return atNight(slot,null,index) }
+
+function avoidNights(board) {
+  let winner, rank
+  for (const slot of board.slots) {
+    const first = [atNight(slot,board.clocks),slot.conflicts,slot.lost]
+    if (rank && compareRank(first,rank)>0) continue
+    const score = [...first,boundaryCost(board,slot),slot.discomfort,slot.i]
+    if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
+  }
+  return winner
 }
 
 function fixedStart(boards) {
@@ -120,7 +149,7 @@ export function repetition(input) {
   const {weeks,strategy} = input.repeat ?? {}
   if (!Number.isInteger(weeks) || weeks<2 || weeks>MAX_WEEKS)
     throw Error('Choose 2–' + MAX_WEEKS + ' weeks.')
-  if (!['rotating','fixed','naive','pinned'].includes(strategy))
+  if (!['rotating','fixed','naive','pinned','daytime'].includes(strategy))
     throw Error('Choose a valid weekly strategy.')
   if (strategy === 'pinned' && input.at === undefined)
     throw Error('Pinned meetings require an "at" time in the plan.')
@@ -140,6 +169,7 @@ export function series(input,weeks) {
     naive:summarizeSeries(boards.map(b=>b.picks[0])),
     pinned:plan.at === undefined ? null : summarizeSeries(boards.map(b=>b.chosen)),
     fixed:fixedStart(boards),
+    daytime:summarizeSeries(boards.map(avoidNights)),
     ...rotation(boards)
   }
 }

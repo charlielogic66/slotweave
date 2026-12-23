@@ -46,6 +46,15 @@
         <label class="duration"><svg><use href="#dial"/></svg><select id="duration" aria-label="Duration"></select></label>
       </div>
     </section>
+    <div class="modebar">
+      <div class="modes" role="group" aria-label="Meeting frequency">
+        <button id="once" aria-pressed="true" aria-controls="single">One meeting</button>
+        <button id="weekly" aria-pressed="false" aria-controls="recurring">Weekly series</button>
+      </div>
+      <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
+      <label id="length" hidden>Repeat for <select id="weeks" aria-label="Number of weeks"></select></label>
+    </div>
+    <div id="single">
     <section class="board card" aria-label="Team availability">
       <div class="head">
         <h2>Working hours</h2>
@@ -72,6 +81,39 @@
       <div class="actions">
         <button id="times"><svg><use href="#copy"/></svg>Copy times</button>
         <button id="ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
+      </div>
+    </section>
+    </div>
+    <section id="recurring" aria-label="Weekly series" hidden>
+      <div class="strategies" id="strategies" role="group" aria-label="Compare schedules"></div>
+      <div class="strategy-note">
+        <p id="explain"></p>
+        <label id="pin-setting" hidden>UTC start <select id="pin"></select></label>
+      </div>
+      <div class="card workload">
+        <div class="flex">
+          <div><h2>Time outside working hours</h2><p id="outcome" aria-live="polite"></p></div>
+          <button id="more" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
+        </div>
+        <div id="bars"></div>
+        <div class="key"><span id="key-mode"></span><span id="baseline">Weekly picks</span></div>
+      </div>
+      <p id="night-alert" hidden></p>
+      <div class="flex series-actions">
+        <div><h2 id="dates"></h2><p id="summary"></p></div>
+        <div class="actions">
+          <button id="series-copy"><svg><use href="#copy"/></svg>Copy series</button>
+          <button id="series-ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
+        </div>
+      </div>
+      <div class="card calendar">
+        <div class="scroll" tabindex="0" role="region" aria-label="Weekly local times. Scroll to compare more locations.">
+          <table id="occurrences" aria-label="Meeting times by date and location"></table>
+        </div>
+        <div class="flex table-note">
+          <p>Amber cells include time outside a shift. Check each local date and hour before sharing.<span class="swipe"> Scroll sideways for more locations.</span></p>
+          <button id="series-format" aria-label="Switch local time format">24h</button>
+        </div>
       </div>
     </section>
     <footer>
@@ -108,7 +150,8 @@
     <p><b>Start with your team.</b> Edit a location to set its time zone, local shift and working days. Use city time zones to account for daylight saving.</p>
     <p><b>Try a time.</b> Each row spans one UTC day. Click a strip or use the arrow keys for 15-minute steps. A meeting can end the next day. Local dates and offset changes appear on the right.</p>
     <p><b>Compare suggestions.</b> We minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
-    <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Save JSON to use on another computer. Calendar files contain one fixed meeting and send no invitations.</p>
+    <p><b>Compare a series.</b> Rotation distributes time outside shifts over the selected weeks. Avoid nights minimizes minutes outside shifts from midnight to 06:00 local. Weekly picks choose each meeting independently. Fixed UTC searches for one start across every week. Set your own UTC time with Pinned. Each calendar export contains one event per week.</p>
+    <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Save JSON to use on another computer. No invitations are sent.</p>
   </dialog>
   <dialog id="manual" aria-label="Copy manually">
     <label>Copy this text<textarea id="buffer" rows="8" readonly></textarea></label>

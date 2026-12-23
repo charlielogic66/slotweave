@@ -5,16 +5,16 @@ import { parseArgs } from 'node:util'
 import { isoDay, time } from '../core/clock.mjs'
 import { calendar, labels, summary } from '../core/export.mjs'
 import { build } from '../core/plan.mjs'
-import { MAX_WEEKS, repetition, series } from '../core/series.mjs'
+import { MAX_WEEKS, nightMinutes, repetition, series } from '../core/series.mjs'
 
-const strategies = ['rotating', 'fixed', 'naive', 'pinned']
+const strategies = ['rotating', 'daytime', 'fixed', 'naive', 'pinned']
 const help = `Slotweave • Schedule a meeting or compare weekly schedules.
 
 Usage: node scripts/plan.mjs PLAN.json [--weeks N] [--strategy NAME] [--json] [--ics PATH]
 
   PLAN.json        Read one plan from a file, or use - for standard input.
   --weeks N        Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
-  --strategy NAME  Select rotating, fixed, naive or pinned for the series.
+  --strategy NAME  Select rotating, daytime, fixed, naive or pinned.
   --json           Print the selection and alternatives as JSON.
   --ics PATH       Save the selected meeting or series to a new iCalendar file.
   -h, --help       Show this help.
@@ -68,30 +68,35 @@ function seriesReport(result, strategy, json) {
   const { title, date, duration } = plan
   const available = strategies.filter(name => result[name])
   const { slots } = result[strategy]
-  if (json) {
-    const comparison = {}
-    for (const name of available) {
-      const { conflicts, changes, lost, worst, totals, slots } = result[name]
-      comparison[name] = {
-        conflicts, changes, outsideMinutes: lost, worstOutsideMinutes: worst,
-        people: plan.people.map(({ label, zone }, i) => ({ label, zone, outsideMinutes: totals[i] })),
-        starts: slots.map(slot => slot.at)
-      }
+  const comparison = {}
+  for (const name of available) {
+    const { conflicts, changes, lost, worst, totals, slots } = result[name]
+    comparison[name] = {
+      conflicts, changes, outsideMinutes: lost, worstOutsideMinutes: worst,
+      nightMinutes: slots.reduce((sum, slot) => sum + nightMinutes(slot), 0),
+      people: plan.people.map(({ label, zone }, i) => ({ label, zone, outsideMinutes: totals[i] })),
+      starts: slots.map(slot => slot.at)
     }
+  }
+  if (json) {
     return JSON.stringify({ title, date, duration, weeks, strategy, truncated, comparison, chosen: slots.map(describe) }, null, 2)
   }
 
   const lines = [
     `${title} · ${weeks} weekly meetings · ${duration} min each`, '',
-    'Minutes outside working hours',
-    'Strategy   Most per person   Total   Conflicts   UTC changes'
+    'Minutes outside working hours · Night counts 00:00–06:00 local',
+    'Strategy   Most per person   Total   Night   Conflicts   UTC changes'
   ]
   for (const name of available) {
-    const { worst, lost, conflicts, changes } = result[name]
-    const counts = [worst, lost, conflicts, changes].map((n, i) => String(n).padStart([15, 8, 12, 14][i]))
+    const { worstOutsideMinutes, outsideMinutes, nightMinutes, conflicts, changes } = comparison[name]
+    const counts = [worstOutsideMinutes, outsideMinutes, nightMinutes, conflicts, changes]
+      .map((n, i) => String(n).padStart([15, 8, 8, 12, 14][i]))
     lines.push(name.padEnd(11) + counts.join('') + (name === strategy ? '  ← selected' : ''))
   }
   if (truncated) lines.push('Rotation search limit reached. A better rotation may exist.')
+  if (slots.some(s => s.rows.some(r => isoDay(r.from.midnight) !== isoDay(s.start) || r.from.midnight !== r.to.midnight))) {
+    lines.push('Check local dates before sharing. Some dates differ from the UTC start date.')
+  }
   lines.push('', `Cumulative minutes outside · ${strategy}`)
   plan.people.forEach((person, i) => lines.push(`  ${person.label} · ${result[strategy].totals[i]} min`))
   for (const slot of slots) {
@@ -113,7 +118,7 @@ function schedule(input, { weeks, strategy, json }) {
     throw Error(`Use --weeks once with an integer from 2 to ${MAX_WEEKS}.`)
   }
   if (strategy && (strategy.length !== 1 || !strategies.includes(strategy[0]))) {
-    throw Error('Use --strategy once with rotating, fixed, naive or pinned.')
+    throw Error('Use --strategy once with rotating, daytime, fixed, naive or pinned.')
   }
 
   const result = series(input, count)

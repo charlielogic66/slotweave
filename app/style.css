@@ -183,3 +183,102 @@ dialog b { color:var(--ink) }
   position:static; width:16px; height:16px; margin:0;
 }
 #toast { pointer-events:none }
+
+/* Switch between the one-day timeline and a weekly plan. */
+.modebar,.modes,#length,#pin-setting,.flex,.strategy-note,.key { display:flex; align-items:center; gap:10px }
+.modebar,.flex,.strategy-note { justify-content:space-between }
+.modebar { margin:-3px 0 18px; flex-wrap:wrap }
+.modes { border-radius:12px; background:#e8e8f0; padding:4px; gap:3px }
+.modes button { color:#545975; border:0; padding:7px 15px; background:none }
+.modes [aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 1px 4px #22254d1a }
+#length,#pin-setting,.flex p,.strategy-note,#recurring .key { color:var(--ink2); font-size:.9rem }
+#length select,#pin { padding:8px 10px; color:var(--ink) }
+#try,#more { color:var(--violet); flex:none; padding:8px }
+#try svg { width:16px }
+.strategies { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+.strategies button { padding:15px 16px; flex-direction:column; align-items:start; gap:4px; border-radius:14px; text-align:left }
+.strategies button[aria-pressed=true] { background:#efedff; color:#4836b2; border-color:#6852dc; box-shadow:inset 0 0 0 1px #6852dc }
+.strategies .name { font-size:1.02rem; font-weight:660; display:flex; justify-content:space-between; align-items:center; width:100% }
+.strategies strong { font-size:1.44rem; letter-spacing:-.04em; margin-right:6px }
+.strategies small { margin:0; font-size:.86rem }
+.strategies .value { font-size:.85rem; font-weight:480 }
+.strategy-note { margin:12px 0 18px; min-height:24px }
+#pin-setting { flex-shrink:0 }
+.workload { padding:22px 27px 16px }
+.flex p { margin:3px 0 0 }
+#bars { margin:15px 0 6px }
+.burden { display:grid; grid-template-columns:minmax(110px,17%) minmax(0,1fr) 25%; align-items:center; gap:20px; padding:7px 0; border-top:1px solid #eeedf4 }
+.burden button { font-size:.97rem }
+.burden .comparison { font-size:.92rem; text-align:right; font-weight:650 }
+.comparison span { margin-left:7px; font-size:.87rem; font-weight:430; color:var(--ink2) }
+.rail { position:relative; background:#f2f2f8; border-radius:3px; height:9px }
+.rail + .rail { margin-top:5px; height:5px }
+.rail span { display:block; height:100%; border-radius:inherit; background:#6653d2 }
+.rail + .rail span { background:#adb0c4 }
+.key { justify-content:center; gap:24px }
+.key span::before { content:''; display:inline-block; background:#6653d2; width:16px; height:8px; border-radius:2px; margin-right:7px }
+#baseline::before { background:#adb0c4 }
+.series-actions { margin:26px 0 14px }
+.calendar { overflow:hidden }
+.scroll { overflow:auto; max-height:min(660px,70vh) }
+.scroll:focus-visible { outline-offset:-3px }
+#occurrences { width:100%; text-align:left; border-collapse:separate; border-spacing:0; font-size:.91rem }
+#occurrences th,#occurrences td { padding:13px 21px; border-bottom:1px solid #eeedf4; min-width:170px; white-space:nowrap }
+#occurrences th { background:#fafafe; color:#545975; font-weight:600 }
+#occurrences th:first-child { position:sticky; left:0; border-right:1px solid #eeedf4; min-width:134px; color:var(--ink) }
+#occurrences thead th { position:sticky; top:0; z-index:1; white-space:normal; min-width:146px; overflow-wrap:anywhere }
+#occurrences thead th:first-child { z-index:2 }
+#occurrences td { font-weight:570 }
+#occurrences .out { background:#ffefd9; color:#7a3e12 }
+.out small { color:#82481c }
+#occurrences small { font-size:.79rem; margin:3px 0 0 }
+.table-note { padding:12px 22px }
+.table-note p { font-size:.82rem; margin:0 }
+#series-format { padding:5px 10px; font-size:.8rem }
+@media(max-width:1100px) {
+  .strategies { grid-template-columns:repeat(3,1fr) }
+}
+@media(max-width:920px) {
+  .strategies { grid-template-columns:repeat(2,1fr) }
+  .strategies button:last-child { grid-column:1/-1; flex-flow:row wrap; align-items:center; gap:5px 12px }
+  .strategies button:last-child .name { width:auto; gap:6px }
+  .strategies button { padding:12px 16px }
+  .burden { grid-template-columns:23% minmax(0,1fr) 28%; gap:12px }
+  .comparison span { display:block }
+  .series-actions { flex-wrap:wrap }
+}
+@media(max-width:620px) {
+  .modebar { margin:0 0 14px; gap:9px }
+  .modes button { font-size:.86rem; padding:6px 10px }
+  #length,#pin-setting { gap:5px; font-size:.83rem }
+  #length select,#pin { font-size:.85rem; padding:6px 3px }
+  #try,#more { font-size:.82rem; padding:7px 0; gap:3px }
+  .strategies { gap:8px }
+  .strategies button { padding:12px; gap:2px }
+  .strategies strong { font-size:1.18rem }
+  .strategies .name { font-size:.92rem }
+  .strategies small,.strategies .value,.flex p,.strategy-note,#recurring .key { font-size:.8rem }
+  .strategy-note { flex-wrap:wrap; margin:10px 0 13px }
+  .workload { padding:15px }
+  .flex h2 { font-size:1rem }
+  .workload .flex { flex-wrap:wrap; gap:3px }
+  .burden { grid-template-columns:minmax(0,1fr) auto; gap:7px 15px; padding:10px 0 }
+  .burden button { padding:0; font-size:.93rem }
+  .burden .comparison { font-size:.85rem; grid-row:1; grid-column:2 }
+  .comparison span { font-size:.78rem }
+  .burden .rails { grid-column:1/-1 }
+  .rail { height:6px }
+  .rail + .rail { margin-top:3px; height:4px }
+  .key { gap:15px; margin-top:12px }
+  .series-actions { margin:18px 0 14px }
+  .series-actions .actions { width:100% }
+  #occurrences th,#occurrences td { padding:12px 13px; min-width:136px; font-size:.85rem }
+  #occurrences th:first-child { min-width:98px; width:98px }
+  #occurrences thead th { min-width:128px }
+  #occurrences small { font-size:.77rem }
+  .table-note { padding:10px 14px }
+}
+
+#night-alert { margin-top:14px; border-left:3px solid #c17b27; padding:9px 14px; background:#fff3de; font-size:.89rem; color:#7a3e12; overflow-wrap:anywhere }
+.swipe { display:none }
+@media(max-width:760px) { .swipe { display:inline } }

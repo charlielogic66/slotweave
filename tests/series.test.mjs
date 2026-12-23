@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { series, repetition } from '../core/series.mjs'
+import { series, repetition, nightMinutes, nightAtLocation } from '../core/series.mjs'
 import { build } from '../core/plan.mjs'
 import { encode, decode } from '../core/share.mjs'
 import { calendar } from '../core/export.mjs'
@@ -95,4 +95,33 @@ test('series calendars preserve changing local times and unique event identities
   assert.match(unfolded,/Madrid · 2026-03-04 02:00/)
   assert.match(unfolded,/Madrid · 2026-04-01 02:00/)
   assert.ok(raw.split('\r\n').every(s=>Buffer.byteLength(s)<=75))
+})
+
+test('avoiding nights protects sleep hours at the expense of more conflicts in the example',()=>{
+  const plan = {...demo,repeat:{weeks:6,strategy:'daytime'}}
+  const {rotating,daytime} = series(plan,6)
+  assert.deepEqual(decode(encode(plan)),plan)
+  assert.equal(rotating.slots.reduce((v,s)=>v+nightMinutes(s),0),360)
+  assert.deepEqual(daytime.slots.map(nightMinutes),[0,0,0,0,0,0])
+  assert.deepEqual(daytime.totals,[360,60,300])
+  assert.equal(daytime.conflicts,12)
+  assert.equal(daytime.lost,720)
+  assert.equal(daytime.changes,1)
+})
+
+test('night burden counts only overlapping off-shift minutes, including after midnight',()=>{
+  const office = {label:'Office',zone:'UTC',start:'09:00',end:'17:00',days:[3,4]}
+  const night = {label:'Night',zone:'UTC',start:'22:00',end:'06:00',days:[3]}
+  const slot = at=>build({...demo,people:[office,night],at}).chosen
+  assert.equal(nightMinutes(slot('23:45')),45)
+  assert.equal(nightAtLocation(slot('23:45'),0),45)
+  assert.equal(nightAtLocation(slot('23:45'),1),0)
+  assert.equal(nightMinutes(slot('05:45')),30)
+  assert.equal(nightMinutes(slot('06:00')),0)
+})
+
+test('night burden includes both occurrences of the repeated local hour',()=>{
+  const day = {label:'Day',zone:'America/New_York',start:'09:00',end:'17:00',days:[0]}
+  const {chosen} = build({...demo,people:[day],date:'2026-11-01',duration:120,at:'05:00'})
+  assert.equal(nightMinutes(chosen),120)
 })
