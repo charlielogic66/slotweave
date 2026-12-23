@@ -29,11 +29,18 @@ function fold(line) {
   }
   return result
 }
-export function calendar(plan, slot, uid, now = Date.now()) {
+// A finite series uses explicit UTC events. A single recurrence rule cannot
+// represent a rotating start, or preserve each week's local-time description.
+export function calendar(plan, selection, uid, now = Date.now()) {
   if (!/^[a-zA-Z0-9-]+$/.test(uid)) throw Error('Invalid calendar ID')
+  const slots = Array.isArray(selection) ? selection : [selection]
+  if (!slots.length) throw Error('Choose at least one event.')
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Slotweave//Meeting Planner//EN',
-    'BEGIN:VEVENT','UID:'+uid+'@slotweave.invalid','DTSTAMP:'+stamp(now),
-    'DTSTART:'+stamp(slot.start),'DTEND:'+stamp(slot.end),
-    'SUMMARY:'+escapeText(plan.title),'DESCRIPTION:'+escapeText(labels(slot).join('\n')),
-    'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n')
+    ...slots.flatMap((slot,k)=>[
+      'BEGIN:VEVENT','UID:'+uid+(slots.length>1 ? '-'+(k+1) : '')+'@slotweave.invalid',
+      'DTSTAMP:'+stamp(now),'DTSTART:'+stamp(slot.start),'DTEND:'+stamp(slot.end),
+      'SUMMARY:'+escapeText(plan.title),'DESCRIPTION:'+escapeText(labels(slot).join('\n')),
+      'END:VEVENT'
+    ]),
+    'END:VCALENDAR',''].map(fold).join('\r\n')
 }

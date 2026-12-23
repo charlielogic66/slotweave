@@ -3,22 +3,29 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { isoDay, time } from '../core/clock.mjs'
-import { calendar, summary } from '../core/export.mjs'
+import { calendar, labels, summary } from '../core/export.mjs'
 import { build } from '../core/plan.mjs'
+import { MAX_WEEKS, repetition, series } from '../core/series.mjs'
 
-const help = `Slotweave • Find a meeting time on one UTC date.
+const strategies = ['rotating', 'fixed', 'naive', 'pinned']
+const help = `Slotweave • Schedule a meeting or compare weekly schedules.
 
-Usage: node scripts/plan.mjs PLAN.json [--json] [--ics PATH]
+Usage: node scripts/plan.mjs PLAN.json [--weeks N] [--strategy NAME] [--json] [--ics PATH]
 
-  PLAN.json    Read one plan from a file, or use - for standard input.
-  --json       Print the selection and ranked suggestions as JSON.
-  --ics PATH   Save the selected meeting to a new iCalendar file.
-  -h, --help   Show this help.
+  PLAN.json        Read one plan from a file, or use - for standard input.
+  --weeks N        Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
+  --strategy NAME  Select rotating, fixed, naive or pinned for the series.
+  --json           Print the selection and alternatives as JSON.
+  --ics PATH       Save the selected meeting or series to a new iCalendar file.
+  -h, --help       Show this help.
 
-Set "at" in the plan to select a UTC start. Otherwise the top pick wins.
+Use --weeks or the plan's "repeat" settings to start a series. Flags override
+saved weekly settings. With no saved strategy, a series uses pinned when
+"at" is present, otherwise rotating.
 
   node scripts/plan.mjs examples/design.json
-  node scripts/plan.mjs examples/dst.json --json --ics handoff.ics`
+  node scripts/plan.mjs examples/dst.json --json --ics handoff.ics
+  node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating`
 
 function readPlan(path) {
   const raw = readFileSync(path === '-' ? 0 : path, 'utf8')
@@ -56,12 +63,73 @@ function report({ plan, chosen, picks }, json) {
   return [summary(plan, chosen), '', fit(chosen), '', 'Suggested starts (UTC)', ...suggestions].join('\n')
 }
 
+function seriesReport(result, strategy, json) {
+  const { plan, weeks, truncated } = result
+  const { title, date, duration } = plan
+  const available = strategies.filter(name => result[name])
+  const { slots } = result[strategy]
+  if (json) {
+    const comparison = {}
+    for (const name of available) {
+      const { conflicts, changes, lost, worst, totals, slots } = result[name]
+      comparison[name] = {
+        conflicts, changes, outsideMinutes: lost, worstOutsideMinutes: worst,
+        people: plan.people.map(({ label, zone }, i) => ({ label, zone, outsideMinutes: totals[i] })),
+        starts: slots.map(slot => slot.at)
+      }
+    }
+    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, comparison, chosen: slots.map(describe) }, null, 2)
+  }
+
+  const lines = [
+    `${title} · ${weeks} weekly meetings · ${duration} min each`, '',
+    'Minutes outside working hours',
+    'Strategy   Most per person   Total   Conflicts   UTC changes'
+  ]
+  for (const name of available) {
+    const { worst, lost, conflicts, changes } = result[name]
+    const counts = [worst, lost, conflicts, changes].map((n, i) => String(n).padStart([15, 8, 12, 14][i]))
+    lines.push(name.padEnd(11) + counts.join('') + (name === strategy ? '  ← selected' : ''))
+  }
+  if (truncated) lines.push('Rotation search limit reached. A better rotation may exist.')
+  lines.push('', `Cumulative minutes outside · ${strategy}`)
+  plan.people.forEach((person, i) => lines.push(`  ${person.label} · ${result[strategy].totals[i]} min`))
+  for (const slot of slots) {
+    lines.push('', `${isoDay(slot.start)} ${slot.at} UTC`, ...labels(slot).map(line => '  ' + line))
+  }
+  return lines.join('\n')
+}
+
+function schedule(input, { weeks, strategy, json }) {
+  const defaults = repetition(input)
+  if (!weeks && !defaults) {
+    if (strategy) throw Error('Use --strategy with --weeks or a repeating plan.')
+    const meeting = build(input)
+    return { plan: meeting.plan, selection: meeting.chosen, text: report(meeting, json) }
+  }
+
+  const count = weeks ? Number(weeks[0]) : defaults.weeks
+  if (weeks && (weeks.length !== 1 || !/^\d+$/.test(weeks[0]) || count < 2 || count > MAX_WEEKS)) {
+    throw Error(`Use --weeks once with an integer from 2 to ${MAX_WEEKS}.`)
+  }
+  if (strategy && (strategy.length !== 1 || !strategies.includes(strategy[0]))) {
+    throw Error('Use --strategy once with rotating, fixed, naive or pinned.')
+  }
+
+  const result = series(input, count)
+  const name = strategy?.[0] ?? defaults?.strategy ?? (result.pinned ? 'pinned' : 'rotating')
+  if (!result[name]) throw Error('Pinned meetings require an "at" time in the plan.')
+  return { plan: result.plan, selection: result[name].slots, text: seriesReport(result, name, json) }
+}
+
 function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
+      weeks: { type: 'string', multiple: true },
+      strategy: { type: 'string', multiple: true },
       ics: { type: 'string', multiple: true }
     }
   })
@@ -72,12 +140,12 @@ function main() {
     throw Error('Use --ics once with a new file path.')
   }
 
-  const result = build(readPlan(positionals[0]))
+  const { plan, selection, text } = schedule(readPlan(positionals[0]), values)
   if (output) {
-    const content = calendar(result.plan, result.chosen, randomUUID())
+    const content = calendar(plan, selection, randomUUID())
     writeFileSync(output, content, { flag: 'wx' })
   }
-  console.log(report(result, values.json))
+  console.log(text)
 }
 
 try {

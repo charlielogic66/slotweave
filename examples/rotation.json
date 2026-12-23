@@ -1,0 +1,11 @@
+{
+  "title": "Weekly design review",
+  "date": "2026-03-04",
+  "duration": 60,
+  "repeat": {"weeks": 6, "strategy": "rotating"},
+  "people": [
+    { "label": "Los Angeles", "zone": "America/Los_Angeles", "start": "08:00", "end": "18:00", "days": [1,2,3,4,5] },
+    { "label": "Madrid", "zone": "Europe/Madrid", "start": "09:00", "end": "18:00", "days": [1,2,3,4,5] },
+    { "label": "Tokyo", "zone": "Asia/Tokyo", "start": "09:00", "end": "19:00", "days": [1,2,3,4,5] }
+  ]
+}

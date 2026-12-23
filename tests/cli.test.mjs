@@ -89,3 +89,92 @@ test('bad arguments and invalid plans fail before creating an event', t => {
     assert.equal(existsSync(path), false)
   }
 })
+
+test('weekly review reports costs for every strategy and exports only the selected occurrences', t => {
+  const path = calendarPath(t)
+  const result = run(['examples/rotation.json', '--json', '--ics', path])
+  assert.equal(result.status, 0, result.stderr)
+  const { strategy, weeks, comparison, truncated, chosen } = JSON.parse(result.stdout)
+  assert.equal(weeks, 6)
+  assert.equal(chosen.length, weeks)
+  assert.equal(typeof truncated, 'boolean')
+  assert.equal(strategy, 'rotating')
+  assert.equal(comparison.pinned, undefined)
+  assert.equal(new Set(comparison.fixed.starts).size, 1)
+  const selected = comparison[strategy]
+  assert.deepEqual(selected.starts, chosen.map(s => s.at))
+  const totals = selected.people.map((_, i) => chosen.reduce((total, s) => total + s.people[i].outsideMinutes, 0))
+  assert.deepEqual(selected.people.map(p => p.outsideMinutes), totals)
+  assert.equal(selected.worstOutsideMinutes, Math.max(...totals))
+  assert.equal(selected.outsideMinutes, totals.reduce((a, b) => a + b))
+  assert.equal(selected.conflicts, chosen.reduce((sum, s) => sum + s.conflicts, 0))
+  assert.equal(selected.changes, chosen.filter((s, i) => i && chosen[i - 1].at !== s.at).length)
+  assert.ok(selected.worstOutsideMinutes <= comparison.naive.worstOutsideMinutes)
+
+  const ics = readFileSync(path, 'utf8')
+  const stamp = iso => iso.replace(/[-:]/g, '').replace('.000', '')
+  assert.equal(ics.match(/BEGIN:VEVENT/g).length, weeks)
+  assert.equal(new Set(ics.match(/^UID:.+/gm)).size, weeks)
+  for (const slot of chosen) {
+    assert.ok(ics.includes('DTSTART:' + stamp(slot.start) + '\r\nDTEND:' + stamp(slot.end)))
+  }
+})
+
+test('saved repetition overrides a time pin, individual flags override saved fields', () => {
+  const plan = JSON.parse(readFileSync(new URL('examples/dst.json', root), 'utf8'))
+  const input = JSON.stringify({ ...plan, repeat: { weeks: 3, strategy: 'naive' } })
+  const shorter = run(['-', '--weeks', '2', '--json'], input)
+  assert.equal(shorter.status, 0, shorter.stderr)
+  const report = JSON.parse(shorter.stdout)
+  assert.equal(report.weeks, 2)
+  assert.equal(report.strategy, 'naive')
+  const fixed = run(['-', '--strategy', 'fixed', '--json'], input)
+  assert.equal(fixed.status, 0, fixed.stderr)
+  const other = JSON.parse(fixed.stdout)
+  assert.equal(other.weeks, 3)
+  assert.equal(other.strategy, 'fixed')
+
+  const invalid = run(['-', '--json'], JSON.stringify({ ...plan, repeat: { weeks: 2 } }))
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+  assert.match(invalid.stderr, /strategy/)
+})
+
+test('series pin preserves UTC through a clock change and honors explicit strategy overrides', () => {
+  const pinned = run(['examples/dst.json', '--weeks', '2', '--json'])
+  assert.equal(pinned.status, 0, pinned.stderr)
+  const { chosen, strategy, comparison } = JSON.parse(pinned.stdout)
+  assert.equal(strategy, 'pinned')
+  assert.deepEqual(chosen.map(s => s.start), ['2026-11-01T05:30:00.000Z', '2026-11-08T05:30:00.000Z'])
+  assert.deepEqual(chosen.map(s => s.people[0].start.time), ['01:30', '00:30'])
+  const override = run(['examples/dst.json', '--weeks', '2', '--strategy', 'fixed', '--json'])
+  assert.equal(override.status, 0, override.stderr)
+  const fixed = JSON.parse(override.stdout)
+  assert.equal(fixed.strategy, 'fixed')
+  assert.deepEqual(fixed.comparison, comparison)
+  assert.deepEqual(fixed.chosen.map(s => s.at), comparison.fixed.starts)
+})
+
+test('readable weekly report lists each UTC date plus the local schedule', () => {
+  const result = run(['examples/design.json', '--weeks', '2', '--strategy', 'naive'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /naive .*← selected/)
+  assert.match(result.stdout, /2026-06-03 13:00 UTC/)
+  assert.match(result.stdout, /2026-06-10 13:00 UTC/)
+  assert.match(result.stdout, /Helsinki .*2026-06-10 16:00 – 17:00/)
+})
+
+test('invalid weekly options cannot create a calendar', t => {
+  const path = calendarPath(t)
+  for (const args of [
+    ['--weeks', '1'], ['--weeks', '17'], ['--weeks', '3.5'], ['--weeks', '2', '--weeks', '3'],
+    ['--strategy', 'naive'], ['--weeks', '2', '--strategy', 'all'],
+    ['--weeks', '2', '--strategy', 'pinned'], ['--weeks', '2', '--strategy', 'fixed', '--strategy', 'naive']
+  ]) {
+    const result = run(['examples/design.json', '--ics', path, ...args])
+    assert.equal(result.status, 1, args.join(' '))
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, /--weeks|--strategy|require an "at" time/)
+    assert.equal(existsSync(path), false)
+  }
+})

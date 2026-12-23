@@ -21,6 +21,29 @@ Run these commands from the repository root with Node.js 20 or newer. The CLI us
 
 3. Open the new file in your calendar app. The event includes the title and local schedules. Slotweave sends no invitations. Each export gets a fresh event ID, so importing multiple copies can create duplicates.
 
+## Compare weekly schedules
+
+Try the [six-week design review](../examples/rotation.json) across the US and European clock changes.
+
+```sh
+node scripts/plan.mjs examples/rotation.json
+node scripts/plan.mjs examples/rotation.json --strategy fixed
+node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating --ics weekly.ics
+```
+
+This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "rotating"}`. To try a weekly series with any single-meeting plan, pass `--weeks 6`. The first date counts as week one. Each following start falls on the same UTC weekday seven days later. Choose 2–16 meetings. The last UTC start must be on or before 2099-12-31.
+
+| Strategy | How it picks starts |
+| --- | --- |
+| `rotating` | Keeps each week's best conflict count and total outside minutes, then tries to reduce the highest cumulative burden across schedules. |
+| `fixed` | Finds one UTC start time for the full series, prioritizing fewer conflicts, then fewer minutes outside hours. Local times can change. |
+| `naive` | Takes each week's first single-meeting suggestion independently. |
+| `pinned` | Uses the plan's explicit `at` time in UTC every week. Requires `at`. |
+
+The flags `--weeks` and `--strategy` override the corresponding saved fields individually. Without a saved or explicit strategy, a series defaults to `pinned` if `at` is present and `rotating` otherwise. The text report marks the selected strategy and lists every occurrence with local dates and UTC offsets. The calendar contains a separate event for each selected occurrence.
+
+In this example, all three automatic strategies spend 360 person-minutes outside working hours over six weeks. Independent weekly choices put all 360 minutes on one office. Rotation gives each office 120 minutes. **Read the local times before exporting.** One of the Madrid starts is 02:00. Evenly distributed minutes can still lead to difficult meetings.
+
 ## Input
 
 Supply one UTF-8 JSON object per invocation. Use `-` to read it from standard input.
@@ -46,9 +69,10 @@ Supply one UTF-8 JSON object per invocation. Use `-` to read it from standard in
 | Field | Meaning |
 | --- | --- |
 | `title` | Meeting name, 1–100 characters |
-| `date` | UTC date for all candidate starts, YYYY-MM-DD, years 2000–2099 |
+| `date` | UTC date of the first meeting, YYYY-MM-DD, years 2000–2099 |
 | `duration` | Elapsed minutes, one of 15, 30, 45, 60, 90, 120 or 180 |
-| `at` | Optional UTC start. Omit to use the highest ranked suggestion. |
+| `at` | Optional UTC start. Omit for automatic selection. |
+| `repeat` | Optional weekly settings from the planner. Include both an integer `weeks` and a `strategy` from the table above. |
 | `people` | Array of 1–12 schedules |
 | `label` | Unique name per schedule, 1–35 characters. Matching ignores case and surrounding spaces. |
 | `zone` | Time zone recognized by the local runtime, such as `Europe/London` |
@@ -62,12 +86,26 @@ Use 24-hour `HH:MM` times from 00:00 through 23:45 in 15-minute steps. A meeting
 ```sh
 node scripts/plan.mjs - --json < examples/dst.json
 node scripts/plan.mjs examples/night-shift.json --json --ics night.ics
+node scripts/plan.mjs examples/rotation.json --weeks 6 --json
 ```
 
-With `--json`, standard output contains one object with `title`, `date`, `duration`, `chosen` and `picks`. The selected slot is `chosen`. The `picks` array holds up to three ranked suggestions, independent of any explicit start.
+For one meeting, `--json` writes one object with `title`, `date`, `duration`, `chosen` and `picks`. The selected slot is `chosen`. The `picks` array holds up to three ranked suggestions, independent of any explicit start.
 
 - Each slot has a UTC `at` time, UTC `start` and `end` timestamps, a count of affected schedules in `conflicts`, and a sum of `outsideMinutes` across people.
 - Each entry in the slot's `people` array includes `label`, `zone`, `outsideMinutes` and local `start` and `end` objects. Each local time has a `date`, `time` and signed `offsetMinutes` east of UTC. In [the clock change example](../examples/dst.json), both New York clocks read 01:30, but the offset changes from −240 to −300 minutes.
 - The [night shift](../examples/night-shift.json) starts on Friday in Dublin and ends on Saturday. The [date line example](../examples/date-line.json) shows two offices with matching clock times a calendar day apart.
 
-A valid plan exits with status 0 even when schedules conflict. Check `chosen.conflicts` before using a result automatically. The optional `--ics PATH` writes the chosen meeting and refuses to overwrite an existing path. Input and file errors go to standard error with status 1. Use `--help` for a quick reminder.
+For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated` and `comparison`. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
+
+Look up `comparison[strategy]` to get the selected totals. Each strategy's entry has the following fields.
+
+| Field | Meaning |
+| --- | --- |
+| `starts` | UTC start times in week order |
+| `changes` | Transitions between consecutive weeks where the UTC start changes |
+| `conflicts` | Count of schedule and week combinations with some time outside working hours |
+| `people` | One entry per input schedule with label, zone and cumulative `outsideMinutes` |
+| `outsideMinutes` | Sum of all people's cumulative minutes outside working hours |
+| `worstOutsideMinutes` | Largest individual cumulative total |
+
+A valid plan exits with status 0 even when schedules conflict. Check `chosen.conflicts` for one meeting or `comparison[strategy].conflicts` for a series before using a result automatically. The optional `--ics PATH` refuses to overwrite an existing path. Input and file errors go to standard error with status 1. Use `--help` for a quick reminder.
