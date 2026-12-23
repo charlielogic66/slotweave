@@ -1,0 +1,9 @@
+{
+  "title": "Pacific planning",
+  "date": "2026-06-01",
+  "duration": 30,
+  "people": [
+    { "label": "Honolulu", "zone": "Pacific/Honolulu", "start": "08:00", "end": "16:00", "days": [1] },
+    { "label": "Kiritimati", "zone": "Pacific/Kiritimati", "start": "08:00", "end": "16:00", "days": [2] }
+  ]
+}

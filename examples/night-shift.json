@@ -1,0 +1,10 @@
+{
+  "title": "Friday night support",
+  "date": "2026-01-09",
+  "duration": 45,
+  "at": "23:45",
+  "people": [
+    { "label": "Dublin", "zone": "Europe/Dublin", "start": "20:00", "end": "04:00", "days": [5] },
+    { "label": "Tokyo", "zone": "Asia/Tokyo", "start": "08:00", "end": "17:00", "days": [6] }
+  ]
+}
