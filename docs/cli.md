@@ -28,7 +28,7 @@ Try the [six-week design review](../examples/rotation.json) across the US and Eu
 ```sh
 node scripts/plan.mjs examples/rotation.json
 node scripts/plan.mjs examples/rotation.json --strategy fixed
-node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating --ics weekly.ics
+node scripts/plan.mjs examples/rotation.json --strategy daytime --ics weekly.ics
 ```
 
 This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "rotating"}`. To try a weekly series with any single-meeting plan, pass `--weeks 6`. The first date counts as week one. Each following start falls on the same UTC weekday seven days later. Choose 2–16 meetings. The last UTC start must be on or before 2099-12-31.
@@ -36,13 +36,16 @@ This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "r
 | Strategy | How it picks starts |
 | --- | --- |
 | `rotating` | Keeps each week's best conflict count and total outside minutes, then tries to reduce the highest cumulative burden across schedules. |
+| `daytime` | Minimizes out-of-shift night minutes each week. Ties favor fewer affected schedules, fewer outside minutes, less distance to a shift boundary, less in-shift discomfort and finally earlier UTC starts. |
 | `fixed` | Finds one UTC start time for the full series, prioritizing fewer conflicts, then fewer minutes outside hours. Local times can change. |
 | `naive` | Takes each week's first single-meeting suggestion independently. |
 | `pinned` | Uses the plan's explicit `at` time in UTC every week. Requires `at`. |
 
 The flags `--weeks` and `--strategy` override the corresponding saved fields individually. Without a saved or explicit strategy, a series defaults to `pinned` if `at` is present and `rotating` otherwise. The text report marks the selected strategy and lists every occurrence with local dates and UTC offsets. The calendar contains a separate event for each selected occurrence.
 
-In this example, all three automatic strategies spend 360 person-minutes outside working hours over six weeks. Independent weekly choices put all 360 minutes on one office. Rotation gives each office 120 minutes. **Read the local times before exporting.** One of the Madrid starts is 02:00. Evenly distributed minutes can still lead to difficult meetings.
+In this example, independent weekly choices put all 360 minutes outside working hours on one office. Rotation gives each office 120 minutes, including a 02:00 start in Madrid. Choosing `daytime` eliminates all 360 night minutes, but doubles time outside shifts to 720 person-minutes. The new totals are 360 for Los Angeles, 60 for Madrid and 300 for Tokyo.
+
+**Check local calendar dates before exporting.** The March 4 daytime meeting begins at 05:00 UTC. In Los Angeles that means 21:00 on March 3. Clock changes can shift this difference during the series.
 
 ## Input
 
@@ -106,6 +109,7 @@ Look up `comparison[strategy]` to get the selected totals. Each strategy's entry
 | `conflicts` | Count of schedule and week combinations with some time outside working hours |
 | `people` | One entry per input schedule with label, zone and cumulative `outsideMinutes` |
 | `outsideMinutes` | Sum of all people's cumulative minutes outside working hours |
+| `nightMinutes` | Subset of outside minutes between 00:00 inclusive and 06:00 exclusive in each person's time zone. Scheduled night work is excluded. |
 | `worstOutsideMinutes` | Largest individual cumulative total |
 
 A valid plan exits with status 0 even when schedules conflict. Check `chosen.conflicts` for one meeting or `comparison[strategy].conflicts` for a series before using a result automatically. The optional `--ics PATH` refuses to overwrite an existing path. Input and file errors go to standard error with status 1. Use `--help` for a quick reminder.
