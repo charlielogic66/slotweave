@@ -1,0 +1,72 @@
+{
+  "Atlantic offices": {
+    "teams": 120,
+    "improved": 0,
+    "worseTotal": 0,
+    "rotationNights": 0,
+    "daytimeNights": 0,
+    "rotationTotal": 6405,
+    "daytimeTotal": 6405,
+    "zeroNightTeams": 120
+  },
+  "Pacific offices": {
+    "teams": 120,
+    "improved": 3,
+    "worseTotal": 0,
+    "rotationNights": 180,
+    "daytimeNights": 0,
+    "rotationTotal": 39900,
+    "daytimeTotal": 39900,
+    "zeroNightTeams": 120
+  },
+  "Three continents": {
+    "teams": 120,
+    "improved": 118,
+    "worseTotal": 110,
+    "rotationNights": 43635,
+    "daytimeNights": 0,
+    "rotationTotal": 55020,
+    "daytimeTotal": 89835,
+    "zeroNightTeams": 120
+  },
+  "Fractional offsets": {
+    "teams": 120,
+    "improved": 21,
+    "worseTotal": 1,
+    "rotationNights": 2700,
+    "daytimeNights": 0,
+    "rotationTotal": 37515,
+    "daytimeTotal": 37560,
+    "zeroNightTeams": 120
+  },
+  "Shift handoff": {
+    "teams": 120,
+    "improved": 38,
+    "worseTotal": 8,
+    "rotationNights": 10770,
+    "daytimeNights": 0,
+    "rotationTotal": 71160,
+    "daytimeTotal": 73440,
+    "zeroNightTeams": 120
+  },
+  "Weekend support": {
+    "teams": 120,
+    "improved": 8,
+    "worseTotal": 1,
+    "rotationNights": 720,
+    "daytimeNights": 0,
+    "rotationTotal": 1830,
+    "daytimeTotal": 2010,
+    "zeroNightTeams": 120
+  },
+  "All": {
+    "teams": 720,
+    "improved": 188,
+    "worseTotal": 120,
+    "rotationNights": 58005,
+    "daytimeNights": 0,
+    "rotationTotal": 211830,
+    "daytimeTotal": 249150,
+    "zeroNightTeams": 720
+  }
+}

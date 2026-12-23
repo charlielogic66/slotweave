@@ -68,3 +68,16 @@ node experiments/analyze.mjs
 4. Exercise the search limit separately with five disjoint four-hour UTC shifts, four meeting lengths and 14, 15 or 16 weeks. The reference reached 3,060 to 4,845 distinct final vectors. All 12 stress cases triggered the app's 512-state cap and still matched both optima. These symmetric workloads leave asymmetric cases untested under pruning.
 
 The results describe this deliberately balanced fixture set. They cannot estimate how often real teams prefer rotation. No calendars, observed employee behavior, holidays, personal preferences or unequal costs of an early versus a late meeting enter the benchmark.
+
+## Follow-up on avoiding nights
+
+An equal share of inconvenience can still mean a meeting at two in the morning. We reran the same 720 teams with **Avoid nights**. For every schedule we counted elapsed 15-minute intervals that were both outside its shift and between midnight and 06:00 local time. A scheduled night shift incurs no penalty during that shift.
+
+| Strategy | Outside minutes in the night window | All outside minutes | Teams with any outside night time |
+| --- | ---: | ---: | ---: |
+| Rotation | 58,005 | 211,830 | 188 |
+| Avoid nights | 0 | 249,150 | 0 |
+
+Across these teams and eight meetings, avoiding nights cost an extra 37,320 person-minutes in aggregate. The total increased for 120 teams. All teams in this simulation had a zero-night option. Real schedules can have different constraints. Check both totals, especially for short shifts, and confirm that the people involved can attend.
+
+Run `node experiments/nights.mjs` to regenerate [the paired breakdown](nights.json). The script reuses the original generator and the production night counter. The independent fairness checks above apply to the three original strategies. The separate night comparison tests the practical cost of changing objectives.
