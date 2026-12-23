@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 828" role="img" aria-labelledby="title desc">
+<title id="title">Work outside shifts and changes in UTC start</title>
+<desc id="desc">Each row compares mean time outside hours for the most affected schedule and mean changes in UTC start time across three strategies. See the accompanying report for a table.</desc>
+<g font-family="system-ui, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="1040" height="828" fill="#f7f8fb" rx="16"/>
+<text x="26" y="42" fill="#283246" font-size="25" font-weight="700" text-anchor="start">Weekly meetings across time zones</text>
+<text x="26" y="70" fill="#525e75" font-size="16" font-weight="400" text-anchor="start">720 synthetic plans  ·  8 weekly meetings per plan  ·  means by team type</text>
+<rect x="26" y="96" width="16" height="12" fill="#8795ad" rx="3"/>
+<text x="50" y="108" fill="#283246" font-size="16" font-weight="600" text-anchor="start">Fixed UTC</text>
+<rect x="213" y="96" width="16" height="12" fill="#5543bf" rx="3"/>
+<text x="237" y="108" fill="#283246" font-size="16" font-weight="600" text-anchor="start">Weekly picks</text>
+<rect x="400" y="96" width="16" height="12" fill="#00785d" rx="3"/>
+<text x="424" y="108" fill="#283246" font-size="16" font-weight="600" text-anchor="start">Rotation</text>
+<text x="220" y="158" fill="#283246" font-size="18" font-weight="650" text-anchor="start">Most affected schedule</text>
+<text x="220" y="182" fill="#525e75" font-size="15" font-weight="400" text-anchor="start">minutes outside per series</text>
+<text x="640" y="158" fill="#283246" font-size="18" font-weight="650" text-anchor="start">Start time changes</text>
+<text x="640" y="182" fill="#525e75" font-size="15" font-weight="400" text-anchor="start">UTC switches out of 7</text>
+<rect x="12" y="200" width="1016" height="96" fill="#fff" rx="8"/>
+<text x="26" y="243" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Atlantic offices</text>
+<text x="26" y="265" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="216" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="216" width="36.40" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="229" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">58.6</text>
+<rect x="220" y="241" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="241" width="32.67" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="254" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">52.6</text>
+<rect x="220" y="266" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="266" width="17.54" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="279" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">28.3</text>
+<rect x="640" y="216" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="229" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="241" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="241" width="35.48" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="254" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">0.83</text>
+<rect x="640" y="266" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="266" width="67.76" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="279" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">1.59</text>
+<text x="26" y="339" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Pacific offices</text>
+<text x="26" y="361" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="312" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="312" width="206.74" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="325" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">333.0</text>
+<rect x="220" y="337" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="337" width="202.00" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="350" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">325.4</text>
+<rect x="220" y="362" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="362" width="133.17" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="375" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">214.5</text>
+<rect x="640" y="312" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="325" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="337" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="337" width="31.57" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="350" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">0.74</text>
+<rect x="640" y="362" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="362" width="155.03" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="375" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">3.64</text>
+<rect x="12" y="392" width="1016" height="96" fill="#fff" rx="8"/>
+<text x="26" y="435" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Three continents</text>
+<text x="26" y="457" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="408" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="408" width="261.99" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="421" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">422.0</text>
+<rect x="220" y="433" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="433" width="231.49" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="446" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">372.9</text>
+<rect x="220" y="458" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="458" width="191.84" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="471" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">309.0</text>
+<rect x="640" y="408" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="421" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="433" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="433" width="36.90" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="446" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">0.87</text>
+<rect x="640" y="458" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="458" width="131.97" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="471" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">3.10</text>
+<text x="26" y="531" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Fractional offsets</text>
+<text x="26" y="553" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="504" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="504" width="199.21" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="517" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">320.9</text>
+<rect x="220" y="529" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="529" width="187.41" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="542" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">301.9</text>
+<rect x="220" y="554" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="554" width="99.26" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="567" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">159.9</text>
+<rect x="640" y="504" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="517" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="529" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="529" width="23.77" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="542" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">0.56</text>
+<rect x="640" y="554" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="554" width="195.47" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="567" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">4.59</text>
+<rect x="12" y="584" width="1016" height="96" fill="#fff" rx="8"/>
+<text x="26" y="627" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Shift handoff</text>
+<text x="26" y="649" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="600" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="600" width="278.75" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="613" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">449.0</text>
+<rect x="220" y="625" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="625" width="278.75" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="638" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">449.0</text>
+<rect x="220" y="650" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="650" width="234.05" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="663" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">377.0</text>
+<rect x="640" y="600" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="613" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="625" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="625" width="25.54" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="638" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">0.60</text>
+<rect x="640" y="650" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="650" width="202.92" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="663" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">4.77</text>
+<text x="26" y="723" fill="#283246" font-size="16" font-weight="640" text-anchor="start">Weekend support</text>
+<text x="26" y="745" fill="#59657c" font-size="14" font-weight="400" text-anchor="start">120 plans</text>
+<rect x="220" y="696" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="696" width="15.06" height="14" fill="#8795ad" rx="3"/>
+<text x="580" y="709" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">24.3</text>
+<rect x="220" y="721" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="721" width="8.38" height="14" fill="#5543bf" rx="3"/>
+<text x="580" y="734" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">13.5</text>
+<rect x="220" y="746" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="220" y="746" width="5.43" height="14" fill="#00785d" rx="3"/>
+<text x="580" y="759" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">8.8</text>
+<rect x="640" y="696" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<text x="1000" y="709" fill="#4d607d" font-size="15" font-weight="590" text-anchor="end">0.00</text>
+<rect x="640" y="721" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="721" width="94.01" height="14" fill="#5543bf" rx="3"/>
+<text x="1000" y="734" fill="#5543bf" font-size="15" font-weight="590" text-anchor="end">2.21</text>
+<rect x="640" y="746" width="298" height="14" fill="#e6e9f1" rx="3"/>
+<rect x="640" y="746" width="99.69" height="14" fill="#00785d" rx="3"/>
+<text x="1000" y="759" fill="#00785d" font-size="15" font-weight="590" text-anchor="end">2.34</text>
+<text x="26" y="806" fill="#525e75" font-size="14" font-weight="450" text-anchor="start">Bar scales run from 0 to 480 minutes on the left and from 0 to 7 switches on the right.</text>
+</g>
+</svg>

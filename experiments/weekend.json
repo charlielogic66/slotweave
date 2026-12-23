@@ -1,0 +1,38 @@
+{
+  "title": "Team 192",
+  "date": "2026-09-27",
+  "duration": 90,
+  "people": [
+    {
+      "label": "New York",
+      "zone": "America/New_York",
+      "start": "01:00",
+      "end": "04:00",
+      "days": [
+        0
+      ]
+    },
+    {
+      "label": "Vancouver",
+      "zone": "America/Vancouver",
+      "start": "22:00",
+      "end": "03:00",
+      "days": [
+        6
+      ]
+    },
+    {
+      "label": "Berlin",
+      "zone": "Europe/Berlin",
+      "start": "05:00",
+      "end": "08:00",
+      "days": [
+        0
+      ]
+    }
+  ],
+  "repeat": {
+    "weeks": 8,
+    "strategy": "rotating"
+  }
+}
