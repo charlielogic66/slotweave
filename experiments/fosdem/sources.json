@@ -1,0 +1,10 @@
+{
+  "fosdem.ics": {
+    "url": "https://archive.fosdem.org/2025/schedule/ical",
+    "sha256": "f6daf12a6dbac3a1d921cc1ace5e451a6b59f40df6092c5de232b3d5e212cbfc"
+  },
+  "fosdem.xml": {
+    "url": "https://archive.fosdem.org/2025/schedule/xml",
+    "sha256": "958c70712f080ba4e55a35f9eb6bbec9e00c7e4482f7e2724d894ccc3cb45d94"
+  }
+}
