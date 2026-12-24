@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -199,4 +199,112 @@ test('invalid weekly options cannot create a calendar', t => {
     assert.match(result.stderr, /--weeks|--strategy|require an "at" time/)
     assert.equal(existsSync(path), false)
   }
+})
+
+test('repeatable calendar imports add to the plan and stay out of output', t => {
+  const path = calendarPath(t)
+  const args = ['--busy', 'new york=examples/calendar.ics', '--busy', 'Helsinki=examples/calendar-freebusy.ics']
+  const report = run(['examples/design.json', '--weeks', '2', '--json', '--ics', path, ...args])
+  assert.equal(report.status, 0, report.stderr)
+  const data = JSON.parse(report.stdout)
+  assert.equal(data.blockedCount, 14)
+  assert.deepEqual(data.chosen.map(slot => slot.at), ['14:00', '14:00'])
+  const output = readFileSync(path, 'utf8')
+  assert.match(output, /DTSTART:20260603T140000Z/)
+  assert.doesNotMatch(output + report.stdout, /studio booked|design-1@|FREEBUSY|calendar\.ics|20260603T130000Z|"busy"/i)
+
+  const saved = run(['examples/busy.json', '--json', ...args])
+  assert.equal(saved.status, 0, saved.stderr)
+  assert.deepEqual(JSON.parse(saved.stdout).picks.map(slot => slot.at), ['15:00'])
+})
+
+test('separate files for one label both apply, including the final second after UTC midnight', t => {
+  const path = calendarPath(t)
+  writeFileSync(path, [
+    'BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'DTSTART:20260603T145959Z', 'DTEND:20260603T150000Z', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20260611T004459Z', 'DTEND:20260611T010000Z', 'END:VEVENT',
+    'END:VCALENDAR', ''
+  ].join('\r\n'))
+  const files = ['--busy', 'New York=examples/calendar.ics', '--busy', 'New York=' + path]
+  const one = run(['examples/design.json', ...files, '--json'])
+  assert.equal(one.status, 0, one.stderr)
+  assert.equal(JSON.parse(one.stdout).chosen.at, '15:00')
+  const plan = JSON.parse(readFileSync(new URL('examples/design.json', root)))
+  const weekly = run(['-', ...files, '--weeks', '2'], JSON.stringify({ ...plan, at:'23:45' }))
+  assert.equal(weekly.status, 1)
+  assert.match(weekly.stderr, /pinned .*2026-06-10/)
+})
+
+test('manual busy intervals keep automatic picks open and reject blocked single or weekly pins', t => {
+  const path = calendarPath(t)
+  const plan = JSON.parse(readFileSync(new URL('examples/busy.json', root)))
+  const one = run(['examples/busy.json', '--json'])
+  assert.equal(one.status, 0, one.stderr)
+  assert.equal(JSON.parse(one.stdout).chosen.at, '13:45')
+  const pinned = at => JSON.stringify({ ...plan, at })
+  for (const [input, args, pattern] of [
+    [pinned('13:00'), [], /overlaps a busy block/],
+    [pinned('13:45'), ['--weeks', '2'], /pinned .*2026-06-10/],
+    [pinned('13:45'), ['--weeks', '2', '--strategy', 'pinned'], /pinned .*2026-06-10/]
+  ]) {
+    const result = run(['-', '--ics', path, '--json', ...args], input)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, pattern)
+    assert.equal(existsSync(path), false)
+  }
+  const override = run(['-', '--weeks', '2', '--strategy', 'fixed', '--json'], pinned('13:45'))
+  assert.equal(override.status, 0, override.stderr)
+  const { comparison, unavailable } = JSON.parse(override.stdout)
+  assert.equal(comparison.pinned, undefined)
+  assert.match(unavailable.pinned, /2026-06-10/)
+  assert.deepEqual(comparison.fixed.starts, ['15:00', '15:00'])
+})
+
+test('a blocked date or an impossible fixed start never creates a partial calendar', t => {
+  const path = calendarPath(t)
+  const plan = JSON.parse(readFileSync(new URL('examples/design.json', root)))
+  plan.people[0].busy = [
+    {start:'2026-06-03T00:00Z', end:'2026-06-03T12:00Z'},
+    {start:'2026-06-10T12:00Z', end:'2026-06-11T00:00Z'}
+  ]
+  const preview = run(['-', '--weeks', '2', '--json'], JSON.stringify(plan))
+  assert.equal(preview.status, 0, preview.stderr)
+  const data = JSON.parse(preview.stdout)
+  assert.equal(data.comparison.fixed, undefined)
+  assert.match(data.unavailable.fixed, /No single UTC start/)
+  const fixed = run(['-', '--weeks', '2', '--strategy', 'fixed', '--ics', path], JSON.stringify(plan))
+  assert.equal(fixed.status, 1)
+  assert.match(fixed.stderr, /No single UTC start/)
+  assert.equal(existsSync(path), false)
+
+  plan.people[0].busy[0].end = '2026-06-04T00:00Z'
+  for (const args of [[], ['--weeks', '2']]) {
+    const unavailable = run(['-', '--ics', path, '--json', ...args], JSON.stringify(plan))
+    assert.equal(unavailable.status, 1)
+    assert.equal(unavailable.stdout, '')
+    assert.match(unavailable.stderr, /no available .*2026-06-03/)
+    assert.equal(existsSync(path), false)
+  }
+})
+
+test('invalid calendar input fails before export and uncovered calendar ranges warn on stderr', t => {
+  const path = calendarPath(t)
+  for (const arg of ['London', 'London=', 'Ghost=examples/calendar.ics', 'London=examples/design.json']) {
+    const result = run(['examples/design.json', '--busy', arg, '--ics', path])
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.ok(result.stderr)
+    assert.equal(existsSync(path), false)
+  }
+  const plan = JSON.parse(readFileSync(new URL('examples/design.json', root)))
+  plan.people[0].calendarRange = {start:'2026-06-03T00:00Z', end:'2026-06-04T00:45Z'}
+  const covered = run(['-', '--json'], JSON.stringify(plan))
+  assert.equal(covered.status, 0, covered.stderr)
+  assert.equal(covered.stderr, '')
+  const expanded = run(['-', '--json', '--weeks', '2'], JSON.stringify(plan))
+  assert.equal(expanded.status, 0, expanded.stderr)
+  assert.match(expanded.stderr, /New York misses part/)
+  assert.equal(JSON.parse(expanded.stdout).chosen.length, 2)
 })

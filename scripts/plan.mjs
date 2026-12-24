@@ -4,36 +4,69 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { isoDay, time } from '../core/clock.mjs'
 import { calendar, labels, summary } from '../core/export.mjs'
-import { build } from '../core/plan.mjs'
+import { build, check, busyRange, MAX_BUSY, MAX_PLAN_BYTES } from '../core/plan.mjs'
+import { parseCalendar, MAX_CALENDAR_BYTES } from '../core/calendar.mjs'
 import { MAX_WEEKS, nightMinutes, repetition, series } from '../core/series.mjs'
 
 const strategies = ['rotating', 'daytime', 'fixed', 'naive', 'pinned']
 const help = `Slotweave • Schedule a meeting or compare weekly schedules.
 
-Usage: node scripts/plan.mjs PLAN.json [--weeks N] [--strategy NAME] [--json] [--ics PATH]
+Usage: node scripts/plan.mjs PLAN.json [--busy LABEL=PATH] [--weeks N] [--strategy NAME] [--json] [--ics PATH]
 
-  PLAN.json        Read one plan from a file, or use - for standard input.
-  --weeks N        Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
-  --strategy NAME  Select rotating, daytime, fixed, naive or pinned.
-  --json           Print the selection and alternatives as JSON.
-  --ics PATH       Save the selected meeting or series to a new iCalendar file.
-  -h, --help       Show this help.
+  PLAN.json          Read one plan from a file, or use - for standard input.
+  --busy LABEL=PATH  Add busy intervals from a local .ics file. Repeat for more files.
+  --weeks N          Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
+  --strategy NAME    Select rotating, daytime, fixed, naive or pinned.
+  --json             Print the selection and alternatives as JSON.
+  --ics PATH         Save the selected meeting or series to a new iCalendar file.
+  -h, --help         Show this help.
 
 Use --weeks or the plan's "repeat" settings to start a series. Flags override
 saved weekly settings. With no saved strategy, a series uses pinned when
 "at" is present, otherwise rotating.
 
   node scripts/plan.mjs examples/design.json
+  node scripts/plan.mjs examples/design.json --busy "New York=examples/calendar.ics"
   node scripts/plan.mjs examples/dst.json --json --ics handoff.ics
   node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating`
 
 function readPlan(path) {
-  const raw = readFileSync(path === '-' ? 0 : path, 'utf8')
+  const raw = readFileSync(path === '-' ? 0 : path)
+  if (raw.length > MAX_PLAN_BYTES) throw Error('Use a JSON plan of at most 16 MiB.')
   try {
-    return JSON.parse(raw.replace(/^\uFEFF/, ''))
+    return JSON.parse(raw.toString('utf8').replace(/^\uFEFF/, ''))
   } catch {
     throw Error(`Invalid JSON in ${path === '-' ? 'standard input' : path}. Expected one plan object.`)
   }
+}
+
+function addCalendars(input, files = [], weeks = 1) {
+  const hasRange = Array.isArray(input?.people) && input.people.some(p => p?.calendarRange)
+  if (!files.length && !hasRange) return input
+  const plan = check(input)
+  const range = busyRange(plan, weeks)
+  for (const { label, calendarRange } of plan.people) {
+    if (calendarRange && (range.startMs < Date.parse(calendarRange.start) || range.endMs > Date.parse(calendarRange.end))) {
+      console.error('slotweave: Saved calendar data for %s misses part of the search. Refresh it before relying on these times.', label)
+    }
+  }
+  for (const arg of files) {
+    const split = arg.indexOf('=')
+    const label = arg.slice(0,split).trim().toLowerCase()
+    const path = arg.slice(split+1)
+    if (split < 1 || !label || !path.trim() || path === '-') throw Error('Use --busy "Location label=calendar.ics".')
+    const person = plan.people.find(p => p.label.toLowerCase() === label)
+    if (!person) throw Error('Unknown location for --busy. Use a label from the plan.')
+    const raw = readFileSync(path)
+    if (raw.length > MAX_CALENDAR_BYTES) throw Error('Use a calendar of at most 2 MiB.')
+    const { busy, warnings } = parseCalendar(raw.toString('utf8'), { ...range, timeZone: person.zone })
+    for (const warning of warnings) console.error('slotweave: %s: %s', person.label, warning)
+    if (!busy.length) console.error('slotweave: %s has no busy intervals in this file within the search range.', person.label)
+    person.busy ??= []
+    if (person.busy.length + busy.length > MAX_BUSY) throw Error('Too many busy blocks for one location.')
+    person.busy.push(...busy)
+  }
+  return plan
 }
 
 function localTime(clock) {
@@ -51,20 +84,35 @@ function describe(slot) {
   }
 }
 
-function report({ plan, chosen, picks }, json) {
+function exclusions(n) {
+  return n + (n === 1 ? ' start' : ' starts') + ' excluded by busy blocks'
+}
+
+function report({ plan, chosen, picks, blockedCount }, json) {
   if (json) {
     const { title, date, duration } = plan
-    return JSON.stringify({ title, date, duration, chosen: describe(chosen), picks: picks.map(describe) }, null, 2)
+    return JSON.stringify({ title, date, duration, blockedCount, chosen: describe(chosen), picks: picks.map(describe) }, null, 2)
   }
   const fit = slot => slot.conflicts
     ? `${slot.conflicts} of ${plan.people.length} outside working hours · ${slot.lost} min total`
     : 'Within all working hours'
   const suggestions = picks.map(slot => `  ${slot.at}  ${fit(slot)}${slot === chosen ? '  ← selected' : ''}`)
-  return [summary(plan, chosen), '', fit(chosen), '', 'Suggested starts (UTC)', ...suggestions].join('\n')
+  const excluded = blockedCount ? [exclusions(blockedCount) + '.'] : []
+  return [summary(plan, chosen), '', fit(chosen), ...excluded, '', 'Suggested starts (UTC)', ...suggestions].join('\n')
+}
+
+function unavailableStrategies(result) {
+  const reasons = {}
+  if (!result.fixed) reasons.fixed = 'No single UTC start avoids busy blocks in every week.'
+  if (result.pinnedBlockedDates.length) {
+    reasons.pinned = 'The pinned UTC start overlaps busy blocks on ' + result.pinnedBlockedDates.join(', ') + '.'
+  }
+  return reasons
 }
 
 function seriesReport(result, strategy, json) {
-  const { plan, weeks, truncated } = result
+  const { plan, weeks, truncated, blockedCount } = result
+  const unavailable = unavailableStrategies(result)
   const { title, date, duration } = plan
   const available = strategies.filter(name => result[name])
   const { slots } = result[strategy]
@@ -79,7 +127,7 @@ function seriesReport(result, strategy, json) {
     }
   }
   if (json) {
-    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, comparison, chosen: slots.map(describe) }, null, 2)
+    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, blockedCount, unavailable, comparison, chosen: slots.map(describe) }, null, 2)
   }
 
   const lines = [
@@ -93,6 +141,8 @@ function seriesReport(result, strategy, json) {
       .map((n, i) => String(n).padStart([15, 8, 8, 12, 14][i]))
     lines.push(name.padEnd(11) + counts.join('') + (name === strategy ? '  ← selected' : ''))
   }
+  if (blockedCount) lines.push(exclusions(blockedCount) + ' across the series.')
+  for (const [name, reason] of Object.entries(unavailable)) lines.push(name + ' unavailable. ' + reason)
   if (truncated) lines.push('Rotation search limit reached. A better rotation may exist.')
   if (slots.some(s => s.rows.some(r => isoDay(r.from.midnight) !== isoDay(s.start) || r.from.midnight !== r.to.midnight))) {
     lines.push('Check local dates before sharing. Some dates differ from the UTC start date.')
@@ -105,11 +155,13 @@ function seriesReport(result, strategy, json) {
   return lines.join('\n')
 }
 
-function schedule(input, { weeks, strategy, json }) {
+function schedule(input, { weeks, strategy, json, busy }) {
   const defaults = repetition(input)
   if (!weeks && !defaults) {
     if (strategy) throw Error('Use --strategy with --weeks or a repeating plan.')
-    const meeting = build(input)
+    const meeting = build(addCalendars(input, busy))
+    if (!meeting.picks.length) throw Error('Busy blocks leave no available start on ' + meeting.plan.date + ' UTC.')
+    if (!meeting.chosen) throw Error('The selected UTC start overlaps a busy block. Remove "at" to choose automatically.')
     return { plan: meeting.plan, selection: meeting.chosen, text: report(meeting, json) }
   }
 
@@ -121,9 +173,10 @@ function schedule(input, { weeks, strategy, json }) {
     throw Error('Use --strategy once with rotating, daytime, fixed, naive or pinned.')
   }
 
-  const result = series(input, count)
-  const name = strategy?.[0] ?? defaults?.strategy ?? (result.pinned ? 'pinned' : 'rotating')
-  if (!result[name]) throw Error('Pinned meetings require an "at" time in the plan.')
+  const result = series(addCalendars(input, busy, count), count)
+  const name = strategy?.[0] ?? defaults?.strategy ?? (result.plan.at !== undefined ? 'pinned' : 'rotating')
+  if (result.blockedDates.length) throw Error('Busy blocks leave no available UTC start on ' + result.blockedDates.join(', ') + '.')
+  if (!result[name]) throw Error(unavailableStrategies(result)[name] ?? 'Pinned meetings require an "at" time in the plan.')
   return { plan: result.plan, selection: result[name].slots, text: seriesReport(result, name, json) }
 }
 
@@ -133,6 +186,7 @@ function main() {
     options: {
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
+      busy: { type: 'string', multiple: true },
       weeks: { type: 'string', multiple: true },
       strategy: { type: 'string', multiple: true },
       ics: { type: 'string', multiple: true }

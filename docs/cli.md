@@ -49,7 +49,7 @@ In this example, independent weekly choices put all 360 minutes outside working 
 
 ## Input
 
-Supply one UTF-8 JSON object per invocation. Use `-` to read it from standard input.
+Supply one UTF-8 JSON object of up to 16 MiB per invocation. Use `-` to read it from standard input.
 
 ```json
 {
@@ -81,8 +81,12 @@ Supply one UTF-8 JSON object per invocation. Use `-` to read it from standard in
 | `zone` | Time zone recognized by the local runtime, such as `Europe/London` |
 | `start`, `end` | Local opening and closing times. They must differ. An earlier end means the shift continues overnight. |
 | `days` | Nonempty array of local shift start days, numbered 0 for Sunday through 6 for Saturday |
+| `busy` | Optional list of [unavailable intervals](busy.md) per location, with `start` and `end` timestamps in UTC or with explicit offsets |
+| `calendarRange` | Optional `start` and `end` timestamps of the last calendar import for a location. The CLI warns when the search extends past the saved window. |
 
-Use 24-hour `HH:MM` times from 00:00 through 23:45 in 15-minute steps. A meeting may end on the following UTC day.
+Use 24-hour `HH:MM` times from 00:00 through 23:45 in 15-minute steps for shifts and the meeting start. A meeting may end on the following UTC day. Busy intervals may use finer precision.
+
+To add [calendar bookings](calendar.md) for this run, repeat `--busy LABEL=PATH` for each file. For example, `node scripts/plan.mjs examples/design.json --busy "New York=examples/calendar.ics"` moves the first pick to 14:00 UTC. All strategies exclude bookings before ranking starts.
 
 ## Read the results in a script
 
@@ -92,13 +96,13 @@ node scripts/plan.mjs examples/night-shift.json --json --ics night.ics
 node scripts/plan.mjs examples/rotation.json --weeks 6 --json
 ```
 
-For one meeting, `--json` writes one object with `title`, `date`, `duration`, `chosen` and `picks`. The selected slot is `chosen`. The `picks` array holds up to three ranked suggestions, independent of any explicit start.
+For one meeting, `--json` writes one object with `title`, `date`, `duration`, `blockedCount`, `chosen` and `picks`. The selected slot is `chosen`. The `picks` array holds up to three ranked suggestions, independent of any explicit start. The number of distinct candidate starts excluded by busy blocks is `blockedCount`.
 
 - Each slot has a UTC `at` time, UTC `start` and `end` timestamps, a count of affected schedules in `conflicts`, and a sum of `outsideMinutes` across people.
 - Each entry in the slot's `people` array includes `label`, `zone`, `outsideMinutes` and local `start` and `end` objects. Each local time has a `date`, `time` and signed `offsetMinutes` east of UTC. In [the clock change example](../examples/dst.json), both New York clocks read 01:30, but the offset changes from −240 to −300 minutes.
 - The [night shift](../examples/night-shift.json) starts on Friday in Dublin and ends on Saturday. The [date line example](../examples/date-line.json) shows two offices with matching clock times a calendar day apart.
 
-For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated` and `comparison`. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
+For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated`, `comparison` and `unavailable`. Only feasible strategies appear in `comparison`. The `unavailable` object explains which strategies busy blocks ruled out. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
 
 Look up `comparison[strategy]` to get the selected totals. Each strategy's entry has the following fields.
 
@@ -112,4 +116,4 @@ Look up `comparison[strategy]` to get the selected totals. Each strategy's entry
 | `nightMinutes` | Subset of outside minutes between 00:00 inclusive and 06:00 exclusive in each person's time zone. Scheduled night work is excluded. |
 | `worstOutsideMinutes` | Largest individual cumulative total |
 
-A valid plan exits with status 0 even when schedules conflict. Check `chosen.conflicts` for one meeting or `comparison[strategy].conflicts` for a series before using a result automatically. The optional `--ics PATH` refuses to overwrite an existing path. Input and file errors go to standard error with status 1. Use `--help` for a quick reminder.
+An available selection exits with status 0 even when it falls outside shifts. Check `chosen.conflicts` for one meeting or `comparison[strategy].conflicts` for a series before using a result automatically. The optional `--ics PATH` refuses to overwrite an existing path. Input errors, file errors and [unavailable selections](busy.md#when-a-start-is-unavailable) produce a diagnostic on standard error and exit with status 1. Use `--help` for a quick reminder.
