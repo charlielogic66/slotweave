@@ -27,7 +27,41 @@ export function weeklyPanel(doc, controls) {
     return {button,key,label}
   })
 
+  function cityButton(person, i) {
+    const city = el('button','location')
+    city.setAttribute('aria-label','Edit '+person.label)
+    city.onclick = () => onEdit(i)
+    city.append(el('span','',person.label),icon('edit'))
+    city.title = person.zone + ' · ' + person.start + '–' + person.end
+    return city
+  }
+
+  function unavailable(data, key) {
+    let message
+    if (data.blockedDates.length) {
+      message = 'No series fits. Every start is blocked on ' + data.blockedDates.join(', ') +
+        ' UTC. Change the dates, shorten the meeting or edit busy time.'
+    } else if (key === 'pinned') {
+      message = data.plan.at + ' UTC overlaps busy time on ' + data.pinnedBlockedDates.join(', ') +
+        '. Choose a different pin or strategy.'
+    } else {
+      message = 'No single UTC start is open every week. Try Rotation or Weekly picks, or edit busy time.'
+    }
+    get('unavailable').textContent = message
+    get('workload-title').textContent = 'Team schedules'
+    get('outcome').textContent = 'Choose a location to edit its work hours.'
+    get('bars').replaceChildren(...data.plan.people.map((person,i) => {
+      const row = el('div','burden')
+      const n = person.busy?.length ?? 0
+      row.append(cityButton(person,i),el('span','comparison',n+(n===1?' busy block':' busy blocks')))
+      return row
+    }))
+    get('occurrences').replaceChildren()
+    get('night-alert').hidden = true
+  }
+
   function compare(data, key) {
+    get('workload-title').textContent = 'Time outside working hours'
     const chosen = data[key]
     const reference = data.naive
     const difference = reference.worst - chosen.worst
@@ -44,11 +78,6 @@ export function weeklyPanel(doc, controls) {
     }
     get('bars').replaceChildren(...data.plan.people.map((person,i)=>{
       const row = el('div','burden')
-      const city = el('button','location')
-      city.setAttribute('aria-label','Edit '+person.label)
-      city.onclick = () => onEdit(i)
-      city.append(el('span','',person.label),icon('edit'))
-      city.title = person.zone + ' · ' + person.start + '–' + person.end
       const rails = el('div','rails')
       rails.setAttribute('aria-hidden','true')
       rails.append(rail(chosen.totals[i]))
@@ -57,11 +86,10 @@ export function weeklyPanel(doc, controls) {
         rails.append(rail(reference.totals[i]))
         values.append(el('span','','vs '+spanTime(reference.totals[i])))
       }
-      row.append(city,rails,values)
+      row.append(cityButton(person,i),rails,values)
       return row
     }))
     get('baseline').hidden = key === 'naive'
-    get('more').disabled = data.plan.people.length === controls.max
   }
 
   function localTable(data,key,ampm,nights) {
@@ -121,12 +149,19 @@ export function weeklyPanel(doc, controls) {
       const choice = data[card.key]
       const name = el('span','name',card.label)
       if (active) name.append(icon('done'))
+      card.button.setAttribute('aria-pressed',active)
+      card.button.classList.toggle('blocked',!choice)
+      if (!choice) {
+        const reason = data.blockedDates.length ? 'Full date blocked' :
+          card.key === 'pinned' ? data.plan.at+' UTC overlaps busy time' : 'No common start'
+        card.button.replaceChildren(name,el('span','value','Unavailable'),el('small','',reason))
+        continue
+      }
       const value = el('span','value')
       value.append(el('strong','',spanTime(choice.worst)),'max outside')
       nights[card.key] = choice.slots.reduce((v,s)=>v+nightMinutes(s),0)
       const detail = spanTime(choice.lost)+' total · '+spanTime(nights[card.key])+' at night'
       const shifts = choice.changes+' UTC change'+(choice.changes===1?'':'s')
-      card.button.setAttribute('aria-pressed',active)
       card.button.replaceChildren(name,value,el('small','',detail),el('small','',shifts))
       if (active) get('key-mode').textContent = card.label
     }
@@ -134,6 +169,12 @@ export function weeklyPanel(doc, controls) {
     get('pin').value = data.plan.at
     const limit = key === 'rotating' && data.truncated ? ' Search limit reached. A better rotation may exist.' : ''
     get('explain').textContent = modes.find(item=>item[0]===key)[2]+limit
+    const ready = !!data[key]
+    get('unavailable').hidden = ready
+    get('chart-key').hidden = get('series-actions').hidden = get('weekly-table').hidden = !ready
+    get('series-copy').disabled = get('series-ics').disabled = !ready
+    get('more').disabled = data.plan.people.length === controls.max
+    if (!ready) return unavailable(data,key)
     compare(data,key)
     localTable(data,key,ampm,nights)
   }

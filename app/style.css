@@ -282,3 +282,88 @@ dialog b { color:var(--ink) }
 #night-alert { margin-top:14px; border-left:3px solid #c17b27; padding:9px 14px; background:#fff3de; font-size:.89rem; color:#7a3e12; overflow-wrap:anywhere }
 .swipe { display:none }
 @media(max-width:760px) { .swipe { display:inline } }
+
+/* Busy intervals are hard constraints. Use a second stripe direction so the
+   blocks remain visible against both working hours and the off-hours grid. */
+:root {
+  --busy:repeating-linear-gradient(45deg,#ffa7b4 0 4px,#de586f 4px 6px);
+  --rose:#a22543;
+}
+#demos { display:flex; gap:8px; margin-left:auto }
+#try-busy { color:var(--violet); padding:8px }
+#try-busy svg { width:16px }
+#busy { padding:9px 12px }
+#busy-count { color:var(--ink2); font-weight:450; padding-left:10px; border-left:1px solid var(--edge); font-size:.86rem }
+#busy-report { color:var(--ink2); margin:-3px 0 15px; font-size:.92rem }
+#busy-report b,#unavailable,.blocked .value,.meeting.blocked small,.result.blocked #status { color:var(--rose) }
+#legend #busy-key::before,.shift.busy { background:var(--busy); border:0 }
+.selection.blocked { background:#b62d4822; border-color:var(--rose) }
+#share:disabled { opacity:1; color:var(--ink2); background:white }
+#coverage,#unavailable { padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:.9rem; overflow-wrap:anywhere }
+#coverage { display:flex; align-items:center; gap:8px; background:#fff3de; color:#7a3e12 }
+#coverage p { flex:1 }
+#coverage button { padding:8px; font-size:.87rem }
+#unavailable { background:#ffebef }
+#unavailable:not([hidden]) + .workload .burden { display:flex; justify-content:space-between }
+#unavailable:not([hidden]) + .workload .comparison { flex:none }
+.strategies .blocked { justify-content:flex-start }
+.strategies .blocked .value { font-size:1rem; line-height:2; font-weight:600 }
+#status { overflow-wrap:anywhere }
+
+#busy-panel { width:min(550px,94%); padding-bottom:0 }
+#busy-panel h3 { font-size:.95rem; margin:0; font-weight:620 }
+#busy-panel .bar { gap:10px }
+#busy-panel select { padding:8px; font-weight:500 }
+#busy-person { width:100%; margin-top:5px }
+.import-box { display:flex; gap:15px; align-items:center; padding:14px; margin-top:16px; border-radius:12px; background:var(--tint) }
+.import-box button,#block button { color:var(--violet); white-space:nowrap; font-size:.9rem; padding:9px 12px }
+.import-box b { font-size:.82rem; font-weight:600 }
+#busy-panel p { margin-top:10px; font-size:.86rem; overflow-wrap:anywhere }
+#busy-panel p:empty { display:none }
+#busy-zone { max-width:60%; font-size:.85rem }
+#block { margin-block:16px; padding-bottom:16px; border-bottom:1px solid var(--edge) }
+#block .bar:last-child { margin-top:12px }
+#block input { padding:8px; font-size:.92rem }
+#block .hours label { margin-top:8px }
+#busy-feedback { color:var(--forest) }
+#busy-error,#import-result.error { color:var(--rose) }
+#import-result.caution { color:#7a3e12; background:#fff3de; padding:8px 10px; border-radius:7px }
+#busy-total { margin-block:10px }
+#clear-blocks { font-size:.85rem; color:var(--rose); padding:8px }
+#blocks { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto }
+#blocks li { font-size:.91rem; display:flex; align-items:center; gap:10px; justify-content:space-between; border-top:1px solid #eeedf4 }
+#blocks li::before { content:''; flex:none; width:10px; height:16px; border-radius:3px; background:var(--busy) }
+#blocks button { padding:8px; margin-left:auto }
+#blocks button:focus-visible { outline-offset:-3px }
+#pages { padding:6px 0 }
+#pages button { padding:6px; font-size:.84rem }
+#busy-panel .busy-actions { background:white; position:sticky; bottom:0; padding:16px 0 22px; margin-top:10px; border-top:1px solid var(--edge) }
+@media (max-width:900px) {
+  #demos { order:1; width:100% }
+  #demos button { padding:5px 6px }
+}
+@media (max-width:620px) {
+  #busy { font-size:.85rem; padding:7px 9px; gap:5px }
+  #busy-count { padding-left:6px; font-size:.8rem }
+  #demos { gap:0; justify-content:space-between }
+  #demos button { padding:5px 0; font-size:.82rem; gap:4px }
+  #busy-report { font-size:.83rem; margin-bottom:10px }
+  #coverage { flex-wrap:wrap }
+  #coverage p { flex-basis:100% }
+  #busy-panel { padding:16px 16px 0 }
+  #block .hours { display:block }
+  .import-box { flex-wrap:wrap; gap:7px; padding:12px }
+  #busy-panel .busy-actions { padding-block:10px 16px }
+  #block .bar:last-child small { font-size:.75rem }
+  #blocks li { font-size:.84rem }
+}
+@media (max-width:470px) {
+  .modes { width:100% }
+  .modes button { flex:1; padding-inline:4px }
+  #demos { justify-content:space-evenly; margin:0 }
+  #length[hidden] + #busy { width:100% }
+  #busy-count { font-size:.78rem }
+}
+@media (max-width:375px) {
+  #block .bar:last-child { flex-wrap:wrap }
+}

@@ -20,6 +20,8 @@
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-6 1 5-5a4 4 0 0 1 6 6l-3 3m-2 0-5 5a4 4 0 0 1-6-6l3-3"/></symbol>
     <symbol id="dial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
     <symbol id="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="busy-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-7 8h6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
   <header><div class="wrap bar">
@@ -51,14 +53,24 @@
         <button id="once" aria-pressed="true" aria-controls="single">One meeting</button>
         <button id="weekly" aria-pressed="false" aria-controls="recurring">Weekly series</button>
       </div>
-      <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
+      <div id="demos">
+        <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
+        <button class="quiet" id="try-busy">Try busy times <svg><use href="#right"/></svg></button>
+      </div>
       <label id="length" hidden>Repeat for <select id="weeks" aria-label="Number of weeks"></select></label>
+      <button id="busy" aria-haspopup="dialog"><svg><use href="#busy-icon"/></svg>Busy time<span id="busy-count">Import .ics</span></button>
     </div>
+    <div id="coverage" hidden>
+      <p role="alert" id="coverage-message"></p>
+      <button id="reimport">Import .ics</button>
+      <button id="dismiss" class="quiet">Dismiss and continue</button>
+    </div>
+    <p id="busy-report" role="status" hidden></p>
     <div id="single">
     <section class="board card" aria-label="Team availability">
       <div class="head">
         <h2>Working hours</h2>
-        <div id="legend"><span>Available</span><span>Off hours</span></div>
+        <div id="legend"><span>Available</span><span>Off hours</span><span id="busy-key" hidden>Busy</span></div>
         <button id="format" aria-label="Switch time format"></button>
       </div>
       <div class="grid axis"><span>Location</span><div class="scale"><div id="ticks"></div><strong id="marker"></strong></div><span>Local meeting time</span></div>
@@ -90,23 +102,24 @@
         <p id="explain"></p>
         <label id="pin-setting" hidden>UTC start <select id="pin"></select></label>
       </div>
+      <div id="unavailable" role="alert" hidden></div>
       <div class="card workload">
         <div class="flex">
-          <div><h2>Time outside working hours</h2><p id="outcome" aria-live="polite"></p></div>
+          <div><h2 id="workload-title">Time outside working hours</h2><p id="outcome" aria-live="polite"></p></div>
           <button id="more" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
         </div>
         <div id="bars"></div>
-        <div class="key"><span id="key-mode"></span><span id="baseline">Weekly picks</span></div>
+        <div class="key" id="chart-key"><span id="key-mode"></span><span id="baseline">Weekly picks</span></div>
       </div>
       <p id="night-alert" hidden></p>
-      <div class="flex series-actions">
+      <div class="flex series-actions" id="series-actions">
         <div><h2 id="dates"></h2><p id="summary"></p></div>
         <div class="actions">
           <button id="series-copy"><svg><use href="#copy"/></svg>Copy series</button>
           <button id="series-ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
         </div>
       </div>
-      <div class="card calendar">
+      <div class="card calendar" id="weekly-table">
         <div class="scroll" tabindex="0" role="region" aria-label="Weekly local times. Scroll to compare more locations.">
           <table id="occurrences" aria-label="Meeting times by date and location"></table>
         </div>
@@ -117,12 +130,56 @@
       </div>
     </section>
     <footer>
-      <span>Plans stay in this tab until you save or share.</span>
+      <span id="privacy">Plans stay in this tab until you save or share.</span>
       <button class="quiet" id="open">Open JSON</button>
       <input type="file" accept=".json,application/json" hidden id="file">
       <button class="quiet" id="save">Save JSON</button>
     </footer>
   </main>
+  <dialog id="busy-panel" aria-labelledby="busy-title">
+    <div class="bar">
+      <h2 id="busy-title">Busy time</h2>
+      <button class="quiet" data-close aria-label="Close without applying"><svg><use href="#close"/></svg></button>
+    </div>
+    <label>Location or name<select id="busy-person"></select></label>
+    <section class="import-box" aria-label="Calendar import">
+      <button id="import" aria-describedby="busy-window"><svg><use href="#busy-icon"/></svg>Import .ics</button>
+      <input type="file" id="calendar-file" accept=".ics,text/calendar" hidden>
+      <div><b id="busy-window"></b><small>Read locally. Only busy times and the date range are kept.</small></div>
+    </section>
+    <p id="import-result" role="status"></p>
+    <p id="busy-source" hidden></p>
+    <form id="block">
+      <div class="bar">
+        <h3>Add a block</h3>
+        <select id="busy-zone" aria-label="Time zone for the form and list"></select>
+      </div>
+      <div class="hours">
+        <label>From<input type="datetime-local" id="block-start" required></label>
+        <label>Until<input type="datetime-local" id="block-end" required></label>
+      </div>
+      <div class="bar">
+        <small>Overlapping or adjacent blocks merge.</small>
+        <button><svg><use href="#plus"/></svg>Add block</button>
+      </div>
+    </form>
+    <p role="alert" class="error" id="busy-error"></p>
+    <p role="status" id="busy-feedback"></p>
+    <div class="bar">
+      <h3 id="busy-total"></h3>
+      <button class="quiet" id="clear-blocks">Clear for location</button>
+    </div>
+    <ul id="blocks" aria-labelledby="busy-total"></ul>
+    <div class="bar" id="pages" hidden>
+      <button id="previous-blocks">Previous</button>
+      <small id="page-info"></small>
+      <button id="next-blocks">Next</button>
+    </div>
+    <div class="bar busy-actions">
+      <button class="quiet" data-close>Cancel</button>
+      <button class="primary" id="apply-busy">Apply changes</button>
+    </div>
+  </dialog>
   <dialog id="person" aria-labelledby="person-title">
     <form id="schedule">
       <div class="bar"><h2 id="person-title">Add location</h2><button class="quiet" type="button" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
@@ -135,6 +192,7 @@
       </div>
       <fieldset><legend>Shift starts on</legend><div id="week"></div></fieldset>
       <p>Use local times in 15-minute steps. An earlier end means an overnight shift.</p>
+      <p id="person-busy" hidden>Busy times stay fixed in UTC if you change the zone. Removing this location deletes its blocks.</p>
       <p class="error" role="alert" id="issue"></p>
       <div class="bar"><button id="remove" type="button" class="quiet">Remove</button><button class="primary">Save location</button></div>
     </form>
@@ -149,9 +207,10 @@
     <div class="bar"><h2 id="guide-title">Planning a meeting</h2><button class="quiet" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
     <p><b>Start with your team.</b> Edit a location to set its time zone, local shift and working days. Use city time zones to account for daylight saving.</p>
     <p><b>Try a time.</b> Each row spans one UTC day. Click a strip or use the arrow keys for 15-minute steps. A meeting can end the next day. Local dates and offset changes appear on the right.</p>
-    <p><b>Compare suggestions.</b> We minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
+    <p><b>Block busy time.</b> Choose a location in Busy time, import a local .ics file or add a block, then apply. The calendar covers the displayed search window only. Import again when dates change. Rose stripes mark 15-minute cells with any busy time. A meeting that touches a busy interval without overlapping it is allowed.</p>
+    <p><b>Compare suggestions.</b> After excluding busy starts, we minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
     <p><b>Compare a series.</b> Rotation distributes time outside shifts over the selected weeks. Avoid nights minimizes minutes outside shifts from midnight to 06:00 local. Weekly picks choose each meeting independently. Fixed UTC searches for one start across every week. Set your own UTC time with Pinned. Each calendar export contains one event per week.</p>
-    <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Save JSON to use on another computer. No invitations are sent.</p>
+    <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Busy plans disable plan sharing. Save JSON includes all busy intervals. Copy times and event exports omit the blocks. No invitations are sent.</p>
   </dialog>
   <dialog id="manual" aria-label="Copy manually">
     <label>Copy this text<textarea id="buffer" rows="8" readonly></textarea></label>

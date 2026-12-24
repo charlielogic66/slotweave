@@ -1,7 +1,8 @@
 import { offset, time, WEEK, pad, isoDay, readable, DAY, STEP, MINUTE } from '../core/clock.mjs'
-import { build, DURATIONS, MAX_PEOPLE, FIRST, LAST } from '../core/plan.mjs'
+import { build, buildDates, DURATIONS, MAX_PEOPLE, MAX_PLAN_BYTES, FIRST, LAST } from '../core/plan.mjs'
 import { encode, decode } from '../core/share.mjs'
 import { series, repetition, MAX_WEEKS } from '../core/series.mjs'
+import { busyPanel } from './busy.mjs'
 import { weeklyPanel } from './weekly.mjs'
 import { summary, calendar } from '../core/export.mjs'
 
@@ -53,15 +54,18 @@ function notify(text) {
 function display(input) {
   const next = build(input)
   const repeat = repetition(input)
-  const weekly = repeat ? series({...next.plan,at:next.chosen.at},repeat.weeks) : null
+  // Keep a blocked pin visible for inspection. Never silently replace it with
+  // a different meeting. If the entire day is blocked, inspect midnight.
+  const inspect = next.chosen ?? next.slots.find(s=>s.at===next.plan.at) ?? next.slots[0]
+  const weekly = repeat ? series({...next.plan,at:inspect.at},repeat.weeks) : null
   schedule = weekly
   strategy = repeat?.strategy ?? 'rotating'
   $('once').setAttribute('aria-pressed',!weekly)
   $('weekly').setAttribute('aria-pressed',!!weekly)
   $('recurring').hidden = $('length').hidden = !weekly
-  $('try').hidden = $('single').hidden = !!weekly
-  $('try').disabled = input !== sample
-  if ($('try').disabled) $('try').hidden = true
+  $('single').hidden = !!weekly
+  $('demos').hidden = input !== sample
+  privacy(renderBusy(next, weekly))
   if (weekly) $('weeks').value = weekly.weeks
   board = next
   $('warning').hidden = true
@@ -77,13 +81,13 @@ function display(input) {
   $('rows').replaceChildren()
   tracks.length = 0
   plan.people.forEach(row)
-  $('suggest').textContent = picks[0].conflicts ? 'Closest fits' : 'Suggested starts'
+  $('suggest').textContent = !picks.length ? 'No open starts on this date' : picks[0].conflicts ? 'Closest fits' : 'Suggested starts'
   $('picks').replaceChildren(...picks.map(s => {
     const el = create('button', '', s.at + ' UTC')
     el.onclick = () => select(s)
     return el
   }))
-  select(board.chosen)
+  select(inspect)
   if (weekly) renderSeries(weekly,strategy,ampm)
 }
 // Changes to constraints rerank suggestions. Changing the title or time
@@ -114,10 +118,11 @@ function row(p, k) {
   strip.setAttribute('aria-valuemax',sizeOfDay-1)
   // Consecutive slices are coalesced, including across a skipped local hour.
   for (let i=0; i<sizeOfDay;) {
-    if (cells[i].cost === null) { i++; continue }
+    const busy = cells[i].busy
+    if (!busy && cells[i].cost === null) { i++; continue }
     const begin = i
-    while (i<sizeOfDay && cells[i].cost !== null) i++
-    const span = create('span','shift')
+    while (i<sizeOfDay && cells[i].busy===busy && (busy || cells[i].cost !== null)) i++
+    const span = create('span',busy ? 'shift busy' : 'shift')
     span.style.left = pct(begin)
     span.style.width = pct(i-begin)
     strip.append(span)
@@ -146,7 +151,8 @@ function row(p, k) {
       touchStart = null
     }
     const hover = target(ev)
-    strip.title = hover.at + ' UTC · ' + p.label + ' ' + localTime(cells[hover.i].wall)
+    strip.title = hover.at + ' UTC · ' + p.label + ' ' + localTime(cells[hover.i].wall) +
+      (hover.rows[k].busy ? ' · overlaps busy time' : '')
     if (strip.hasPointerCapture(ev.pointerId) && slot.i !== hover.i) select(hover)
   }
   strip.onpointercancel = () => { touchStart = null }
@@ -171,16 +177,18 @@ function select(s) {
   const cut = Math.min(count,sizeOfDay-s.i)
   for (const [k, r] of s.rows.entries()) {
     const {info,strip,selection,times} = tracks[k]
-    const {from,to,outside} = r
+    const {from,to,outside,busy} = r
     info.textContent = offset(from.offset) + (from.offset === to.offset ? '' : ' → ' + offset(to.offset))
     selection.style.left = pct(s.i)
     selection.style.width = pct(cut)
     selection.classList.toggle('end',cut < count)
     strip.setAttribute('aria-valuenow',s.i)
     times.classList.toggle('late',outside > 0)
+    times.classList.toggle('blocked',busy)
+    selection.classList.toggle('blocked',busy)
     const dateSpan = readable(from.midnight) + (to.midnight !== from.midnight ? ' → ' + readable(to.midnight) : '')
     times.replaceChildren(localTime(from.wall) + ' – ' + localTime(to.wall),
-      create('small','', dateSpan + (outside ? ' · ' + outside + ' min outside' : '')))
+      create('small','', dateSpan + (busy ? ' · Busy' : '') + (outside ? ' · ' + outside + ' min outside' : '')))
     strip.setAttribute('aria-valuetext',[s.at + ' UTC',info.textContent,localTime(from.wall) + ' to ' + localTime(to.wall),times.lastChild.textContent].join(', '))
   }
   $('at').value = s.at
@@ -202,18 +210,25 @@ function select(s) {
     el.setAttribute('aria-pressed',on)
   })
   const n = s.rows.length
-  const status = s.conflicts ? s.conflicts + ' of ' + n + ' outside working hours' :
+  const busy = s.rows.filter(r=>r.busy).map(r=>r.person.label)
+  const status = s.blocked ? 'Blocked by busy time · ' + busy.join(', ') :
+    s.conflicts ? s.conflicts + ' of ' + n + ' outside working hours' :
     n === 1 ? 'Within working hours' : 'All ' + n + ' locations available'
-  $('status').replaceChildren(icon(s.conflicts ? 'dial' : 'done'),status)
+  $('status').replaceChildren(icon(s.blocked ? 'busy-icon' : s.conflicts ? 'dial' : 'done'),status)
   $('status').closest('.result').classList.toggle('conflict',!!s.conflicts)
+  $('status').closest('.result').classList.toggle('blocked',s.blocked)
+  $('times').disabled = $('ics').disabled = s.blocked
   $('range').textContent = s.at + ' – ' + time(s.i*STEP+board.plan.duration) + ' UTC'
   const finish = isoDay(s.end) !== board.plan.date ? ' → ' + readable(s.end) : ''
-  const extra = s.conflicts ? ' · ' + s.lost + ' min outside across schedules' : ''
+  const extra = s.blocked ? (board.picks.length ? ' · Choose an open start to export.' :
+    ' · Try another date, shorten the meeting or edit busy time.') :
+    s.conflicts ? ' · ' + s.lost + ' min outside across schedules' : ''
   $('detail').textContent = readable(s.start) + finish + ' · ' + board.plan.duration + ' min' + extra
 }
 function editor(k) {
   const p = board.plan.people[k] ?? {zone:'',label:'',start:'09:00',end:'17:00',days:weekdaysOnly}
   editing = k
+  $('person-busy').hidden = !(p.busy?.length || p.calendarRange)
   $('person-title').textContent = k < 0 ? 'Add location' : 'Edit location'
   $('remove').hidden = k < 0 || board.plan.people.length === 1
   $('zone').value = p.zone
@@ -247,7 +262,7 @@ $('schedule').onsubmit = event => {
   event.preventDefault()
   const people = [...board.plan.people]
   people[editing < 0 ? people.length : editing] = {
-    label:$('name').value, zone:$('zone').value.trim(), start:$('start').value, end:$('end').value,
+    ...people[editing], label:$('name').value, zone:$('zone').value.trim(), start:$('start').value, end:$('end').value,
     days:[...$('week').querySelectorAll('input:checked')].map(el=>Number(el.value))
   }
   try {
@@ -298,12 +313,10 @@ $('date').onblur = () => { if (!$('date').validity.valid) $('date').value = boar
 $('prev').onclick = () => revise({date:isoDay(board.base - daily)})
 $('next').onclick = () => revise({date:isoDay(board.base + daily)})
 $('best').onclick = () => {
-  for (let i=1;i<=14;i++) {
-    const date = isoDay(board.base + i*daily)
-    if (date > LAST) break
-    const next = {...board.plan,date,at:undefined}
-    if (!build(next).chosen.conflicts) { display(next); return }
-  }
+  const dates = Array.from({length:14},(_,i)=>isoDay(board.base+(i+1)*daily)).filter(d=>d<=LAST)
+  const options = buildDates({...board.plan,at:undefined}, dates)
+  const next = options.find(b=>b.chosen?.conflicts === 0)
+  if (next) { display(next.plan); return }
   notify('No full overlap found in the next 14 days within the supported date range.')
 }
 
@@ -333,13 +346,24 @@ $('file').onchange = async () => {
   if (!file) return
   $('file').value = ''
   try {
-    if (file.size > 65536) throw Error('Use a JSON plan smaller than 64 KiB.')
+    if (file.size > MAX_PLAN_BYTES) throw Error('Use a JSON plan no larger than ' + MAX_PLAN_BYTES/1048576 + ' MiB.')
     display(JSON.parse(await file.text()))
     notify('Plan opened')
   } catch(e) { notify('Could not open this plan. ' + (e instanceof SyntaxError ? 'Invalid JSON.' : e.message)) }
 }
-$('times').onclick = () => copyText(summary(board.plan,slot),'Copied the meeting and local times')
+// On narrow screens the calendar warning can be above the visible area.
+// Bring it back into view before copying or exporting an unchecked meeting.
+function coverageReviewed() {
+  if ($('coverage').hidden) return true
+  $('reimport').focus()
+  $('coverage').scrollIntoView({block:'center'})
+  return false
+}
+$('times').onclick = () => {
+  if (coverageReviewed()) copyText(summary(board.plan,slot),'Copied the meeting and local times')
+}
 $('ics').onclick = $('series-ics').onclick = () => {
+  if (!coverageReviewed()) return
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')
   const selection = schedule ? schedule[strategy].slots : slot
   const name = (schedule ? 'series-' : 'meeting-')+board.plan.date+'.ics'
@@ -354,6 +378,20 @@ if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(
   $('share').title = 'Copy a link containing the names and schedules'
   $('share').onclick = () => copyText(location.origin + location.pathname + encode(snapshot()),'Copied link with names and schedules')
 }
+const shareTitle = $('share').title
+const shareLabel = [...$('share').childNodes]
+const privacyNote = $('privacy').textContent
+function privacy(active) {
+  $('share').disabled = active
+  $('share').title = active ? 'This plan contains private calendar data. Copy the meeting times instead.' : shareTitle
+  if (active) $('share').replaceChildren(icon('lock'),'Private')
+  else $('share').replaceChildren(...shareLabel)
+  $('privacy').textContent = active ? 'Plan sharing is off. Save JSON includes busy times and calendar ranges.' : privacyNote
+}
+const renderBusy = busyPanel(document,{
+  el:create, icon, currentSlot:()=>schedule?.[strategy]?.slots[0] ?? slot,
+  apply:people=>revise({people})
+})
 const renderSeries = weeklyPanel(document,{
   el:create,icon,max:MAX_PEOPLE,onEdit:editor,
   onMode(key) {
@@ -375,8 +413,18 @@ $('once').onclick = () => display({...snapshot(),repeat:undefined})
 $('more').onclick = () => editor(-1)
 $('pin').onchange = () => display({...snapshot(),at:$('pin').value})
 $('series-copy').onclick = () => {
+  if (!coverageReviewed()) return
   const text = schedule[strategy].slots.map(s => summary({...board.plan,date:isoDay(s.start)},s)).join('\n\n')
   copyText(text,'Copied '+schedule.weeks+' meetings with local times')
+}
+$('try-busy').onclick = () => {
+  const windows = [['13:00','14:00'],['15:00','16:15'],['11:00','12:30']]
+  const date = '2026-06-03'
+  const people = sample.people.map((person,i)=>{
+    const [start,end] = windows[i].map(t=>date+'T'+t+'Z')
+    return {...person,busy:[{start,end}]}
+  })
+  display({...sample,date,people})
 }
 $('try').onclick = () => display({
   title:'Weekly design review', date:'2026-03-04', duration:60,

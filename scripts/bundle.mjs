@@ -4,7 +4,8 @@ import { pathToFileURL } from 'node:url'
 
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root), 'utf8')
-const modules = ['core/clock.mjs', 'core/plan.mjs', 'core/series.mjs', 'core/share.mjs', 'core/export.mjs', 'app/weekly.mjs', 'app/main.mjs']
+const modules = ['core/clock.mjs', 'core/plan.mjs', 'core/series.mjs', 'core/share.mjs', 'core/export.mjs',
+  'core/calendar.mjs', 'app/busy.mjs', 'app/weekly.mjs', 'app/main.mjs']
 
 // Slotweave uses one-line named imports and directly exported declarations.
 // Fail on other module syntax so a change cannot silently break the download.
