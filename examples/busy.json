@@ -1,0 +1,29 @@
+{
+  "title": "Design review",
+  "date": "2026-06-03",
+  "duration": 60,
+  "people": [
+    {
+      "label": "New York",
+      "zone": "America/New_York",
+      "start": "09:00",
+      "end": "18:00",
+      "days": [1, 2, 3, 4, 5],
+      "busy": [
+        { "start": "2026-06-03T09:00-04:00", "end": "2026-06-03T09:45-04:00" },
+        { "start": "2026-06-10T09:00-04:00", "end": "2026-06-10T11:00-04:00" }
+      ]
+    },
+    {
+      "label": "London",
+      "zone": "Europe/London",
+      "start": "09:00",
+      "end": "18:00",
+      "days": [1, 2, 3, 4, 5],
+      "busy": [
+        { "start": "2026-06-03T14:45Z", "end": "2026-06-03T15:00Z" }
+      ]
+    },
+    { "label": "Helsinki", "zone": "Europe/Helsinki", "start": "10:00", "end": "19:00", "days": [1, 2, 3, 4, 5] }
+  ]
+}

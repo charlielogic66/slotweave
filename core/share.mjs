@@ -3,6 +3,8 @@ import { repetition } from './series.mjs'
 
 export function encode(plan) {
   const p=check(plan)
+  if (p.people.some(o=>o.busy?.length || o.calendarRange))
+    throw Error('This plan contains private busy times or calendar ranges. Share the meeting times instead.')
   const repeat=repetition(plan)
   const data=[p.title,p.date,p.duration,p.at??null,p.people.map(o=>[o.label,o.zone,o.start,o.end,o.days.join('')])]
   // A 1.0 reader should reject a series link instead of exporting just week one.

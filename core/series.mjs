@@ -1,6 +1,6 @@
 // Weekly schedules use UTC date anchors. Rebuild each local clock on its
 // actual date so each office can enter and leave daylight saving independently.
-import { build, check, distance, LAST } from './plan.mjs'
+import { buildDates, distance, LAST } from './plan.mjs'
 import { DAY, MINUTE, STEP, parseTime, utcDay, isoDay, local } from './clock.mjs'
 
 export const MAX_WEEKS = 16
@@ -69,6 +69,7 @@ export function nightAtLocation(slot,index) { return atNight(slot,null,index) }
 function avoidNights(board) {
   let winner, rank
   for (const slot of board.slots) {
+    if (slot.blocked) continue
     const first = [atNight(slot,board.clocks),slot.conflicts,slot.lost]
     if (rank && compareRank(first,rank)>0) continue
     const score = [...first,boundaryCost(board,slot),slot.discomfort,slot.i]
@@ -78,8 +79,9 @@ function avoidNights(board) {
 }
 
 function fixedStart(boards) {
-  let winner, rank
+  let winner = null, rank
   for (const {i} of boards[0].slots) {
+    if (boards.some(b=>b.slots[i].blocked)) continue
     const stats = summarizeSeries(boards.map(b => b.slots[i]))
     const first = [stats.conflicts, stats.lost, stats.worst, sumSquares(stats.totals)]
     if (rank && compareRank(first,rank)>0) continue
@@ -95,7 +97,7 @@ function alternatives(board) {
   const best = board.picks[0]
   const options = new Map()
   for (const s of board.slots) {
-    if (s.conflicts !== best.conflicts || s.lost !== best.lost) continue
+    if (s.blocked || s.conflicts !== best.conflicts || s.lost !== best.lost) continue
     // Equal burdens have identical effects on every possible future week.
     const key = s.rows.map(x => x.outside).join(',')
     const rank = [boundaryCost(board,s),s.discomfort,s.i]
@@ -159,15 +161,22 @@ export function repetition(input) {
 export function series(input,weeks) {
   if (!Number.isInteger(weeks) || weeks<2 || weeks>MAX_WEEKS)
     throw Error('Choose 2–' + MAX_WEEKS + ' weeks.')
-  const plan = check(input)
-  const first = utcDay(plan.date)
+  const first = utcDay(input?.date)
   const dates = Array.from({length:weeks}, (_,k) => isoDay(first + k*7*DAY*MINUTE))
   if (dates[weeks-1]>LAST) throw Error('The last weekly meeting must start by ' + LAST + '.')
-  const boards = dates.map(date=>build({...plan,date}))
+  const boards = buildDates(input,dates)
+  const plan = boards[0].plan
+  const blockedDates = dates.filter((_,i)=>!boards[i].picks.length)
+  const pinnedBlockedDates = dates.filter((_,i)=>plan.at !== undefined && !boards[i].chosen)
+  const blockedCount = boards.reduce((n,b)=>n+b.blockedCount,0)
+  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount}
+  if (blockedDates.length) {
+    return {...info,naive:null,pinned:null,fixed:null,daytime:null,rotating:null,truncated:false}
+  }
   return {
-    plan,weeks,
+    ...info,
     naive:summarizeSeries(boards.map(b=>b.picks[0])),
-    pinned:plan.at === undefined ? null : summarizeSeries(boards.map(b=>b.chosen)),
+    pinned:plan.at === undefined || pinnedBlockedDates.length ? null : summarizeSeries(boards.map(b=>b.chosen)),
     fixed:fixedStart(boards),
     daytime:summarizeSeries(boards.map(avoidNights)),
     ...rotation(boards)

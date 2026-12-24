@@ -2,6 +2,7 @@ import { offset, isoDay, time } from './clock.mjs'
 
 function stamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') }
 export function labels(slot) {
+  if (!slot || slot.blocked) throw Error('Choose an available start outside all busy blocks.')
   return slot.rows.map(({person,from,to,outside}) => {
     const day = isoDay(from.midnight)
     const arrival = from.midnight === to.midnight ? '' : isoDay(to.midnight) + ' '
@@ -11,8 +12,9 @@ export function labels(slot) {
   })
 }
 export function summary(plan, slot) {
+  const localLabels = labels(slot)
   return [plan.title + ' · ' + plan.duration + ' min',
-    plan.date + ' ' + slot.at + ' UTC', '', ...labels(slot)].join('\n')
+    plan.date + ' ' + slot.at + ' UTC', '', ...localLabels].join('\n')
 }
 function escapeText(s) {
   return s.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
@@ -36,11 +38,14 @@ export function calendar(plan, selection, uid, now = Date.now()) {
   const slots = Array.isArray(selection) ? selection : [selection]
   if (!slots.length) throw Error('Choose at least one event.')
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Slotweave//Meeting Planner//EN',
-    ...slots.flatMap((slot,k)=>[
-      'BEGIN:VEVENT','UID:'+uid+(slots.length>1 ? '-'+(k+1) : '')+'@slotweave.invalid',
-      'DTSTAMP:'+stamp(now),'DTSTART:'+stamp(slot.start),'DTEND:'+stamp(slot.end),
-      'SUMMARY:'+escapeText(plan.title),'DESCRIPTION:'+escapeText(labels(slot).join('\n')),
-      'END:VEVENT'
-    ]),
+    ...slots.flatMap((slot,k)=>{
+      const localLabels = labels(slot)
+      return [
+        'BEGIN:VEVENT','UID:'+uid+(slots.length>1 ? '-'+(k+1) : '')+'@slotweave.invalid',
+        'DTSTAMP:'+stamp(now),'DTSTART:'+stamp(slot.start),'DTEND:'+stamp(slot.end),
+        'SUMMARY:'+escapeText(plan.title),'DESCRIPTION:'+escapeText(localLabels.join('\n')),
+        'END:VEVENT'
+      ]
+    }),
     'END:VCALENDAR',''].map(fold).join('\r\n')
 }
