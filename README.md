@@ -1,71 +1,84 @@
 # Slotweave
 
-Compare weekly meeting times across time zones. See who takes the early call, check what changes when clocks move, then export a single meeting or up to 16 weeks of events. Works offline with no account or package install.
+Find a meeting time across time zones, working hours and existing bookings. Plan a single meeting or up to 16 weekly dates, see who takes the early call and export the result to your calendar. The planner runs offline in a single HTML file with no account or package install.
 
-**[Download the single-file planner](https://github.com/charlielogic66/slotweave/releases/latest/download/slotweave.html)** · [Command-line guide](docs/cli.md) · [Scheduling method](docs/series.md)
+**[Download Slotweave v1.2.0](https://github.com/charlielogic66/slotweave/releases/download/v1.2.0/slotweave.html)** · [Busy time walkthrough](docs/busy-ui.md) · [Supported calendars](docs/calendar.md) · [Command-line guide](docs/cli.md)
 
-![A six-week rotation with two hours outside each location’s shift](docs/series.png)
+## Try busy times
+
+Open the downloaded `slotweave.html` in a modern browser and choose **Try busy times**. New York is booked until 14:00 UTC. London has a booking at 15:00 UTC. Only **14:00–15:00 UTC** fits an hour inside all three offices’ shifts without a clash.
+
+![The design review fits at 10:00 in New York, 15:00 in London and 17:00 in Helsinki. Rose stripes show bookings that rule out 23 of 96 starts.](docs/busy.png)
+
+Select **13:30** under **Start in UTC** to see which booking blocks the meeting. Select **14:00 UTC** under **Suggested starts** to restore copying and export. A meeting may start exactly when a booking ends. Any overlap rules out the start, even if only one person is busy. Time outside a shift affects the [ranking](docs/ranking.md) and appears in amber.
+
+## Plan your own meeting
+
+1. Select a location to edit its time zone, working hours and shift days. Use **Add location** for up to twelve schedules. People in the same city can have different shifts and bookings.
+2. Choose the UTC date and duration. For a series, select **Weekly series** and set the number of weeks before importing calendars.
+3. Open **Busy time**, choose a location and select **Import .ics** or add a block manually in local time or UTC. Review the blocks and warnings, then choose **Apply changes**. [See the walkthrough](docs/busy-ui.md) or [try the sample calendars](docs/calendar.md#try-the-examples).
+4. For **One meeting**, compare suggested starts, drag a time strip or use the arrow keys. **Find next day with overlap** searches the next 14 days for a time within everyone’s shifts that avoids known bookings.
+5. Use **Copy times** or **Copy series** to share the chosen times. **Export .ics** creates one event per meeting with local dates, times and labels. Slotweave sends no invitations. Importing multiple copies can create duplicates.
+
+**Calendars are snapshots.** An import adds blocks for the displayed search window, including the end of a meeting that runs past midnight. Reimport when the window expands or the source calendar changes. To replace a location’s bookings, clear that location first, reimport all its files and restore any manual entries. A gap is only as reliable as the data supplied.
 
 ## Try a six-week rotation
 
-Open the downloaded HTML and choose **Try a rotation**. The example brings together Los Angeles, Madrid and Tokyo. Scheduling each Wednesday independently puts all six hours outside shifts on Los Angeles. Rotation splits those six hours equally, but the UTC start changes four times and some meetings start at 02:00 local time.
+On the initial screen, choose **Try a rotation** or open [rotation.json](examples/rotation.json). A team in Los Angeles, Madrid and Tokyo needs a call on six Wednesdays in UTC. With **Weekly picks**, Los Angeles takes all six hours outside shifts. **Rotation** splits those hours equally. The UTC start changes four times and some meetings start at 02:00 local time.
 
-Select **Avoid nights** to move all six hours out of the midnight–06:00 window. That doubles total time outside shifts to 12 hours. Compare **Fixed UTC**, **Weekly picks**, **Rotation** or your own **Pinned** start on the same dates. Check the amber cells in the schedule before exporting. To use your own team, edit the location names and shifts, select the first UTC date and choose the number of weeks. [See exactly how the choices are ranked](docs/series.md).
+![The six-week rotation gives Los Angeles, Madrid and Tokyo two hours each outside their shifts.](docs/series.png)
 
-## Does rotating help?
+**Avoid nights** moves all six hours out of the midnight–06:00 window in this example. Total time outside shifts doubles to 12 hours. Compare **Fixed UTC** or choose your own **Pinned** start to see what a steady schedule costs. [Walk through the five strategies](docs/series.md).
 
-In an [eight-week benchmark](experiments/README.md) with 720 simulated teams, rotation reduced the average maximum time outside shifts from **252.5 to 182.9 minutes** compared with independent weekly picks. This study covers Rotation, Fixed UTC and Weekly picks. Total time outside shifts stayed the same. The average number of UTC start changes rose from 0.97 to 3.34 out of seven possible changes. These results describe the simulated teams. They do not measure people's preferences.
+Every strategy excludes busy times. Fixed UTC and Pinned need a common start on every date. If a date has no open starts, the planner shows the unavailable date and withholds the whole series. [See how bookings affect the choices](docs/busy.md).
 
-![Comparison of weekly burden and changes by team type](experiments/comparison.svg)
+## Try another example
 
-## Find a single time
-
-![Comparing working hours in New York, London and Helsinki](docs/preview.png)
-
-1. Open the downloaded HTML in a modern browser. Select a city to edit its time zone, work hours and shift days. Select **Add location** for up to twelve schedules. Two people in the same city can have different shifts.
-2. Pick the **UTC date** and duration. The initial example uses the next weekday in UTC. The best available time is preselected. Each teal strip shows one schedule's working hours.
-3. Compare the suggested starts, drag a strip or focus it and press the arrow keys. The local times update together. Use **Find next day with overlap** to check the following fourteen days for a full fit.
-4. Use **Copy times** to paste the details into a message, or **Export .ics** to create a one-off calendar event. Importing the same meeting twice can create duplicates.
-
-Use **Save JSON** to keep your changes. Open a saved file in another tab or pass it to the CLI. The planner keeps no automatic browser history of your edits.
-
-## Try a difficult case
-
-Download an example JSON file, then choose **Open JSON**.
+Download a JSON file and choose **Open JSON**. Use **Save JSON** to keep edits for the browser or CLI.
 
 | Plan | What to look for |
 | --- | --- |
-| [Design review](examples/design.json) | A single hour fits offices in New York, London and Helsinki. |
+| [Design review](examples/design.json) | Without bookings, the first suggestion for New York, London and Helsinki is 13:00 UTC. |
+| [Two weeks of bookings](examples/busy.json) | Select **Weekly series** and choose two weeks. Rotation chooses 13:45 and 15:00 UTC. Fixed UTC chooses 15:00 both weeks. |
 | [Clock change](examples/dst.json) | New York shows 01:30 twice with different offsets, one elapsed hour apart. |
 | [Overnight handoff](examples/night-shift.json) | A shift beginning on Friday can cover early Saturday. |
 | [Across the date line](examples/date-line.json) | Two team members can read the same clock time on different calendar dates. |
 
+## How the planner was checked
+
+**Calendar conflicts.** The [FOSDEM 2025 study](experiments/fosdem/README.md) compared 1,105 imported events with the conference’s XML schedule. Slotweave and a separate interval check agreed on all 846,720 candidate starts across 35 room schedules and their pairs. The experiment models people following every session in a room. It covers two winter days in Brussels and cannot establish actual attendance or room access.
+
+**Rotating meetings.** In an [eight-week comparison of 720 simulated teams](experiments/README.md), Rotation reduced the average time outside shifts for the most affected schedule from **252.5 to 182.9 minutes** compared with Weekly picks. The team total stayed the same. UTC starts changed 3.34 times on average, up from 0.97. The simulation used shifts alone and did not measure team preferences.
+
+![Comparison of time outside shifts and start changes by team type](experiments/comparison.svg)
+
 ## Run from source
 
-Serve the source directory locally to load native browser modules. The downloadable file already contains everything it needs.
+For the browser version, serve the repository locally and open [the planner on localhost](http://127.0.0.1:8000/). The downloaded release also opens directly from disk.
 
 ```sh
 python3 -m http.server --bind 127.0.0.1 8000
 ```
 
-Open [the planner on localhost](http://127.0.0.1:8000/). To run from the terminal, test the engine or build the portable release, use Node.js 20 or newer. No package installation is needed.
+With Node.js 20 or newer, run the CLI, tests or build without installing packages. The second command imports a New York calendar and moves the first suggestion from 13:00 to 14:00 UTC.
 
 ```sh
 node scripts/plan.mjs examples/design.json
+node scripts/plan.mjs examples/design.json --busy "New York=examples/calendar.ics"
 node scripts/plan.mjs examples/rotation.json --strategy rotating --ics weekly.ics
 node scripts/plan.mjs examples/dst.json --json
 node --test tests/*.test.mjs
 node scripts/bundle.mjs
 ```
 
-The build produces `dist/slotweave.html`. Both interfaces use the same [planner](core/plan.mjs) and [calendar exporter](core/export.mjs). See the [CLI guide](docs/cli.md) for the JSON format and shell examples.
+The build produces `dist/slotweave.html`. Both interfaces use the same [planner](core/plan.mjs), [calendar importer](core/calendar.mjs) and [exporter](core/export.mjs). See the [CLI guide](docs/cli.md) for JSON input, repeatable `--busy` flags and error handling.
 
 ## Limits and privacy
 
-- Slotweave knows only the weekly shifts you enter. It cannot see existing appointments, holidays, travel plans or time off. A full fit means everyone is within working hours.
-- The grid has 15-minute steps. Start dates range from 2000 through 2099. Time zone rules come from your device, so older devices can give different answers after a rule change.
-- On disk and localhost, **Copy plan** copies JSON. On a shared web host, **Share plan** copies a link with the plan in its URL fragment. Anyone with that link can read the title, labels and schedules. The page makes no API requests. Consider using team names for shared plans.
-- A calendar export includes the meeting title, local times and labels. The weekly export creates one separate event per meeting, each with its own time and offset details. No invitations are sent.
+- Meeting starts use a 15-minute grid on UTC dates from 2000 through 2099. Busy intervals can have finer precision. Time zone rules come from your device.
+- The [calendar importer](docs/calendar.md) accepts UTF-8 `.ics` files up to 2 MiB, including events, all-day dates, daily or weekly repeats and free/busy periods. It rejects ambiguous local times and unsupported recurrence rules. Export separate UTC events or free/busy periods for complex series.
+- Calendar files are read locally. The planner keeps busy intervals and the import window, discarding source event names and attendees. **Save JSON includes busy intervals and import windows in plain text.** Keep that file private. Copied meeting times and exported events omit busy blocks.
+- With busy blocks or an import window present, **Private** disables plan sharing. Otherwise, **Copy plan** copies JSON on disk or localhost. On a shared web host, **Share plan** copies a link containing the plan after the `#`. Anyone with that link can read the title, labels and schedules.
 
 ## License
 
