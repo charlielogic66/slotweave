@@ -16,6 +16,7 @@ function calendarWall(value) {
 }
 
 function calendarOffset(t, zone) {
+  if (zone === 'UTC') return 0
   if (typeof zone !== 'string' || zone.length > 100 || !/^[a-z][a-z0-9_+./-]*$/i.test(zone))
     throw Error('Choose a valid time zone for the calendar.')
   try { return local(t, zone).offset * MINUTE }
@@ -217,11 +218,21 @@ function addCalendarEvent(fields, context) {
     }
   }
 
-  // Skip old dates for open-ended rules. Allow for an event already in
-  // progress at the lower bound and offsets on either side of the date line.
-  const earliest = Math.floor((context.startMs - first.wall - duration.ms) / calendarDay) - duration.days - 2
-  const begin = rule?.count === Infinity ? Math.max(0, earliest) : 0
-  const limit = rule ? Math.min(context.endMs, rule.until) + calendarDay : first.wall
+  if (first.ms >= context.endMs) return
+  // Avoid resolving local times beyond the window (a skipped hour tomorrow
+  // should not prevent today's import). At a fold use the wider wall bounds.
+  let begin = 0, limit = first.wall
+  if (rule) {
+    const last = Math.min(context.endMs - 1, rule.until)
+    limit = last + Math.max(calendarOffset(last, first.zone), calendarOffset(last - calendarDay, first.zone))
+    if (rule.count === Infinity) {
+      // Work backward from the first possible overlap, undoing elapsed time
+      // before nominal days. COUNT rules need the history from DTSTART.
+      const edge = context.startMs - duration.ms
+      const cutoff = edge + Math.min(calendarOffset(edge, first.zone), calendarOffset(edge + calendarDay, first.zone))
+      begin = Math.max(0, Math.floor((cutoff - first.wall) / calendarDay) - duration.days + 1)
+    }
+  }
   let count = 0
   for (let day = begin; first.wall + day * calendarDay <= limit; day++) {
     if (++context.steps > 500000) throw Error('Too many recurrence dates. Export a smaller calendar.')

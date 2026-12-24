@@ -111,6 +111,16 @@ test('recurring all-day dates and date exceptions retain local midnight', () => 
     block('2026-03-09T04:00Z','2026-03-10T04:00Z')])
 })
 
+test('an unrelated clock change outside the search window does not break an open rule', () => {
+  const body = event('DTSTART;TZID=America/New_York:20260304T023000\nDURATION:PT30M\nRRULE:FREQ=DAILY')
+  assert.deepEqual(parse(body,range('2026-03-07','2026-03-08')).busy,
+    [block('2026-03-07T07:30Z','2026-03-07T08:00Z')])
+  assert.deepEqual(parse(body,range('2026-03-09','2026-03-10')).busy,
+    [block('2026-03-09T06:30Z','2026-03-09T07:00Z')])
+  const fold = event('DTSTART;TZID=America/New_York:20261030T014500\nDURATION:PT30M\nRRULE:FREQ=DAILY')
+  assert.throws(()=>parse(fold,range('2026-11-01T05:00Z','2026-11-01T06:10Z')),/Ambiguous/)
+})
+
 test('free/busy periods are UTC, accept durations and lists, and FREE never cancels busy time', () => {
   const body = periods(['DTSTART:20260301T000000Z','DTEND:20260401T000000Z',
     'FREEBUSY:20260301T030000Z/PT1H,\r\n 20260302T031500Z/20260302T040000Z',
