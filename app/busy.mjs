@@ -205,7 +205,7 @@ export function busyPanel(doc, {el, icon, apply, currentSlot}) {
   return function render(board, weekly) {
     plan = board.plan
     const weeks = weekly?.weeks ?? 1
-    range = busyRange(plan,weeks)
+    range = weekly?.homeInfo?.range ?? busyRange(plan,weeks)
     const n = plan.people.reduce((sum,p)=>sum+(p.busy?.length ?? 0),0)
     const active = !!n || plan.people.some(p=>p.calendarRange)
     const blocked = (weekly ?? board).blockedCount

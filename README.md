@@ -2,9 +2,31 @@
 
 Find a meeting time across time zones, working hours and existing bookings. Plan a single meeting or up to 16 weekly dates, see who takes the early call and export the result to your calendar. The planner runs offline in a single HTML file with no account or package install.
 
-**[Try a six-week repair](https://charlielogic66.github.io/slotweave/#repair)** · [Open the planner](https://charlielogic66.github.io/slotweave/) · [Repair guide](docs/repair.md) · [Example JSON](examples/repair.json)
+**[Try the clock change demo](https://charlielogic66.github.io/slotweave/#dst)** · [Open the planner](https://charlielogic66.github.io/slotweave/) · [Download Slotweave v1.4.0](https://github.com/charlielogic66/slotweave/releases/download/v1.4.0/slotweave.html)
+
+## Keep a weekly meeting at 09:30 in New York
+
+The US and Europe change their clocks on different weekends. For six Wednesday reviews in spring 2026, **Fixed local time** keeps New York at 09:30. London and Helsinki join an hour earlier for three weeks.
+
+| Meeting dates | New York | London | Helsinki | UTC |
+| --- | --- | --- | --- | --- |
+| March 4 | 09:30 | 14:30 | 16:30 | 14:30 |
+| March 11, 18 and 25 | 09:30 | 13:30 | 15:30 | 13:30 |
+| April 1 and 8 | 09:30 | 14:30 | 16:30 | 13:30 |
+
+[![Three city schedules show the dates when each local meeting time changes](docs/home.png)](https://charlielogic66.github.io/slotweave/#dst)
+
+Choose **Try clock changes** or open [home.json](examples/home.json). Switch the fixed location to **London**. The first meeting stays at the same instant, and London now keeps 14:30 every week. New York alone changes its start. Expand **Which clocks changed?** to see the UTC offsets.
+
+The first date belongs to the selected location. A missing local hour or a busy participant blocks export. If a time occurs twice, choose the first or second occurrence. Try the [overnight handoff](examples/home-fold.json) or read the [fixed local time guide](docs/home.md). **Repair series** can move a conflicting meeting while keeping its original date in the selected city.
+
+```sh
+node scripts/plan.mjs examples/home.json --ics reviews.ics
+```
 
 ## One conflict, one change
+
+**[Try a six-week repair](https://charlielogic66.github.io/slotweave/#repair)** · [Repair guide](docs/repair.md) · [Example JSON](examples/repair.json)
 
 New York is busy for the first 15 minutes of the June 24 meeting. Moving all six dates to 13:00 UTC would work. **Repair series** keeps five confirmed starts at 14:00 and moves only June 24 to **14:15 UTC**. Select the date to compare the local times in New York, London and Helsinki.
 
@@ -16,7 +38,7 @@ Choose **Edit confirmed starts** to adjust the start of each meeting. Add bookin
 node scripts/plan.mjs examples/repair.json --changes-only
 ```
 
-**[Download Slotweave v1.3.0](https://github.com/charlielogic66/slotweave/releases/download/v1.3.0/slotweave.html)** · [Busy time walkthrough](docs/busy-ui.md) · [Supported calendars](docs/calendar.md) · [Command-line guide](docs/cli.md)
+[Busy time walkthrough](docs/busy-ui.md) · [Supported calendars](docs/calendar.md) · [Command-line guide](docs/cli.md)
 
 ## Try busy times
 
@@ -29,7 +51,7 @@ Select **13:30** under **Start in UTC** to see which booking blocks the meeting.
 ## Plan your own meeting
 
 1. Select a location to edit its time zone, working hours and shift days. Use **Add location** for up to twelve schedules. People in the same city can have different shifts and bookings.
-2. Choose the UTC date and duration. For a series, select **Weekly series** and set the number of weeks before importing calendars.
+2. Choose the date and duration. For a series, select **Weekly series** to compare UTC starts or **Fixed local time** to keep a local start. Set the number of weeks before importing calendars.
 3. Open **Busy time**, choose a location and select **Import .ics** or add a block manually in local time or UTC. Review the blocks and warnings, then choose **Apply changes**. [See the walkthrough](docs/busy-ui.md) or [try the sample calendars](docs/calendar.md#try-the-examples).
 4. For **One meeting**, compare suggested starts, drag a time strip or use the arrow keys. **Find next day with overlap** searches the next 14 days for a time within everyone’s shifts that avoids known bookings.
 5. Use **Copy times** or **Copy series** to share the chosen times. **Export .ics** creates one event per meeting with local dates, times and labels. Slotweave sends no invitations. Importing multiple copies can create duplicates.
@@ -89,7 +111,7 @@ The build produces `dist/slotweave.html`. Both interfaces use the same [planner]
 
 ## Limits and privacy
 
-- Meeting starts use a 15-minute grid on UTC dates from 2000 through 2099. Busy intervals can have finer precision. Time zone rules come from your device.
+- Meeting starts use a 15-minute grid on UTC dates from 2000 through 2099. A fixed local start can fall on the previous or next UTC date. Busy intervals can have finer precision. Time zone rules come from your device.
 - The [calendar importer](docs/calendar.md) accepts UTF-8 `.ics` files up to 2 MiB, including events, all-day dates, daily or weekly repeats and free/busy periods. It rejects ambiguous local times and unsupported recurrence rules. Export separate UTC events or free/busy periods for complex series.
 - Calendar files are read locally. The planner keeps busy intervals and the import window, discarding source event names and attendees. **Save JSON includes busy intervals and import windows in plain text.** Keep that file private. Copied meeting times and exported events omit busy blocks.
 - With busy blocks or an import window present, **Private** disables plan sharing. Otherwise, **Copy plan** copies JSON on disk or localhost. On a shared web host, **Share plan** copies a link containing the plan after the `#`. Anyone with that link can read the title, labels and schedules.

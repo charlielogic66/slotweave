@@ -52,9 +52,11 @@
       <div class="modes" role="group" aria-label="Planning mode">
         <button id="once" aria-pressed="true" aria-controls="single">One meeting</button>
         <button id="weekly" aria-pressed="false" aria-controls="recurring">Weekly series</button>
+        <button id="home-mode" aria-pressed="false" aria-controls="home-panel">Fixed local time</button>
         <button id="repair-mode" aria-pressed="false" aria-controls="repairs">Repair series</button>
       </div>
       <div id="demos">
+        <button class="quiet" id="try-dst">Try clock changes <svg><use href="#right"/></svg></button>
         <button class="quiet" id="try-repair">Try a repair <svg><use href="#right"/></svg></button>
         <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
         <button class="quiet" id="try-busy">Try busy times <svg><use href="#right"/></svg></button>
@@ -68,6 +70,53 @@
       <button id="dismiss" class="quiet">Dismiss and continue</button>
     </div>
     <p id="busy-report" role="status" hidden></p>
+    <section id="home-panel" hidden aria-label="Keep a weekly local start">
+      <div class="card home-settings">
+        <div class="flex">
+          <div class="home-choice">
+            <label>Keep <select id="home-time" aria-label="Local start time"></select></label>
+            <label>in <select id="home-city" aria-label="Anchor location"></select></label>
+          </div>
+          <div class="actions">
+            <button id="home-add" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
+            <button id="home-format" aria-label="Switch local time format">24h</button>
+          </div>
+        </div>
+        <p id="home-note"></p>
+        <div id="home-fold-setting" hidden>
+          <label>Repeated local hour
+            <select id="home-fold">
+              <option value="reject">Ask before exporting</option>
+              <option value="earlier">Use the first occurrence</option>
+              <option value="later">Use the second occurrence</option>
+            </select>
+          </label>
+          <div id="home-candidates"></div>
+        </div>
+        <div id="home-alert" role="alert" hidden></div>
+        <button id="home-repair" hidden>Review a repair <svg><use href="#right"/></svg></button>
+        <div id="home-changes" aria-live="polite"></div>
+        <details id="clock-details" hidden>
+          <summary>Which clocks changed?</summary>
+          <div id="clock-list"></div>
+        </details>
+      </div>
+      <div class="flex home-export">
+        <div><h2 id="home-title"></h2><p id="home-status" role="status"></p></div>
+        <div class="actions">
+          <button id="home-copy"><svg><use href="#copy"/></svg>Copy series</button>
+          <button id="home-ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
+        </div>
+      </div>
+      <div class="card calendar">
+        <div class="scroll" tabindex="0" role="region" aria-label="Weekly start times. Scroll to compare more locations.">
+          <table id="home-table" aria-label="Local times for each meeting"></table>
+        </div>
+        <div class="table-note">
+          <p>Violet marks a local start that changed since the previous week. Amber marks time outside shifts.<span class="swipe"> Scroll sideways to compare locations.</span></p>
+        </div>
+      </div>
+    </section>
     <section id="repairs" hidden aria-label="Repair a weekly series">
       <div class="card review">
         <div class="flex">
@@ -76,6 +125,7 @@
             <p id="repair-compare"></p>
           </div>
           <button id="edit-starts" aria-haspopup="dialog"><svg><use href="#edit"/></svg>Edit confirmed starts</button>
+          <button id="edit-home" hidden><svg><use href="#edit"/></svg>Edit fixed local time</button>
         </div>
         <div id="review-dates" role="group" aria-label="Inspect a week. Dates and starts in UTC."></div>
         <div class="flex" id="shorter" hidden>
@@ -271,6 +321,7 @@
     <p><b>Block busy time.</b> Choose a location in Busy time, import a local .ics file or add a block, then apply. The calendar covers the displayed search window only. Import again when dates change. Rose stripes mark 15-minute cells with any busy time. A meeting that touches a busy interval without overlapping it is allowed.</p>
     <p><b>Compare suggestions.</b> After excluding busy starts, we minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
     <p><b>Compare a series.</b> Rotation distributes time outside shifts over the selected weeks. Avoid nights minimizes minutes outside shifts from midnight to 06:00 local. Weekly picks choose each meeting independently. Fixed UTC searches for one start across every week. Set your own UTC time with Pinned. Each calendar export contains one event per week.</p>
+    <p><b>Fixed local time.</b> Choose the first date and weekly start in one location’s time zone. The other clocks may move as daylight saving begins or ends. Missing hours and busy meetings block the series. If an hour occurs twice, choose which occurrence to use. Other planning modes use UTC dates.</p>
     <p><b>Repair a series.</b> Edit confirmed starts in UTC. Each meeting stays on its UTC date. A clash with busy time or working hours triggers a search for the closest start inside all shifts. If needed, preview shorter meetings on affected dates only. Copy the changes and update those meetings in your calendar. Importing a new series could duplicate events.</p>
     <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Busy plans disable plan sharing. Save JSON includes all busy intervals. Copy times and event exports omit the blocks. No invitations are sent.</p>
   </dialog>

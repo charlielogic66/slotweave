@@ -59,9 +59,10 @@ export function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
         reasons.push(busy[0]+' is busy from '+clock(block.start)+' to '+clock(block.end)+' UTC.')
       } else if (busy.length) reasons.push('Busy at the confirmed time in '+busy.join(', ')+'.')
       if (outside.length) reasons.push('Outside working hours in '+outside.join(', ')+'.')
-      if (!after) reasons.push('No '+data.plan.duration+' min opening fits everyone on this UTC date.')
+      if (!after) reasons.push('No '+data.plan.duration+' min opening fits everyone on this date in '+(data.homeInfo?.label ?? 'UTC')+'.')
       else {
-        if (after.at !== before.at) title.append(' → ',el('strong','',after.at))
+        const crossed = isoDay(after.start) !== issue.date
+        if (crossed || after.at !== before.at) title.append(' → ',el('strong','',(crossed ? readable(after.start)+' ' : '')+after.at))
         reasons.push('This is the closest '+duration(after)+' min opening for everyone.')
       }
       reason = reasons.join(' ')
@@ -80,7 +81,7 @@ export function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
   function dateButton({before,after,issue},i) {
     const style = !after ? 'unresolved' : issue ? 'moved' : 'unchanged'
     const button = el('button',style)
-    const label = el('span','',readable(before.start))
+    const label = el('span','',readable(after?.start ?? before.start))
     const start = el('strong','',after?.at ?? before.at)
     const status = el('small')
     const state = !after ? 'No fit' : !issue ? 'Kept' : issue.shorter ? duration(after)+' min' :
@@ -105,10 +106,12 @@ export function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
     get('try-shorter').onclick = ()=>onShorter(!approved)
     if (n && !canShorten) {
       const impossible = info.issues.filter(item=>!item.after && !item.shorter)
-      get('shorter-note').textContent = 'No shared opening on '+impossible.map(item=>item.date).join(', ')+
-        ' UTC. Check busy times or edit working hours before sharing.'
+      const dates = impossible.map(({date,before})=>data.homeInfo ?
+        isoDay(before.rows[data.homeInfo.index].from.midnight) : date)
+      get('shorter-note').textContent = 'No shared opening on '+dates.join(', ')+
+        ' in '+(data.homeInfo?.label ?? 'UTC')+'. Check busy times or edit working hours before sharing.'
     } else {
-      const labels = options.map(item=>readable(item.before.start)+' at '+item.suggestion.at+' UTC ('+item.shorter+' min)')
+      const labels = options.map(item=>readable(item.suggestion.start)+' at '+item.suggestion.at+' UTC ('+item.shorter+' min)')
       get('shorter-note').textContent = (approved ? 'Shortened only ' : 'Shorten only ')+labels.join(', ')+(approved ? '.' : '?')
     }
   }
@@ -121,7 +124,9 @@ export function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
     if (failed) title.push(failed+' unresolved')
     get('repair-title').textContent = title.join(' · ')
     let note = 'Select a date to check local times.'
-    if (data.fixed && !data.fixed.conflicts) {
+    if (data.homeInfo) {
+      note = 'Confirmed at '+data.homeInfo.at+' in '+data.homeInfo.label+'. Changes stay on the original date there.'
+    } else if (data.fixed && !data.fixed.conflicts) {
       const at = data.fixed.slots[0].at
       const count = original.filter(slot=>slot.at!==at).length
       if (count > moved) note = 'Fixed UTC would move '+(count===data.weeks ? 'all ' : '')+
@@ -161,6 +166,8 @@ export function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
     ampm = format
     get('repair-format').textContent = ampm ? '12h':'24h'
     get('repair-add').disabled = data.plan.people.length === max
+    get('edit-starts').hidden = !!data.homeInfo
+    get('edit-home').hidden = !data.homeInfo
     const {original,issues} = data.repairInfo
     weeks = original.map(before=>{
       const issue = issues.find(entry=>entry.date===isoDay(before.start))

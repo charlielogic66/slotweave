@@ -5,6 +5,7 @@ import { series, repetition, MAX_WEEKS } from '../core/series.mjs'
 import { busyPanel } from './busy.mjs'
 import { weeklyPanel } from './weekly.mjs'
 import { repairPanel } from './repair.mjs'
+import { homePanel } from './home.mjs'
 import { summary, calendar, changeSummary } from '../core/export.mjs'
 
 const $ = id => document.getElementById(id)
@@ -40,7 +41,7 @@ const localTime = n => time(n, ampm)
 let schedule = null, repeatPlan = null
 let strategy = 'rotating'
 const snapshot = () => ({
-  ...board.plan, at:slot.at,
+  ...board.plan, ...(schedule?.homeInfo ? {} : {at:slot.at}),
   ...(schedule ? {repeat:{...repeatPlan,strategy}} : {})
 })
 const tracks = []
@@ -59,23 +60,30 @@ function display(input) {
   // a different meeting. If the entire day is blocked, inspect midnight.
   const inspect = next.chosen ?? next.slots.find(s=>s.at===next.plan.at) ?? next.slots[0]
   const weekly = repeat ? series({...next.plan,at:inspect.at,repeat},repeat.weeks) : null
+  // A nonexistent or repeated wall time has no confirmed instant to repair.
+  const needsStart = repeat?.strategy === 'repair' && !weekly.repairInfo
+  if (needsStart) repeat.strategy = 'home'
   schedule = weekly
   repeatPlan = repeat
   strategy = repeat?.strategy ?? 'rotating'
   const repair = strategy === 'repair'
+  const home = strategy === 'home'
   $('once').setAttribute('aria-pressed',!weekly)
-  $('weekly').setAttribute('aria-pressed',!!weekly && !repair)
+  $('weekly').setAttribute('aria-pressed',!!weekly && !repair && !home)
   $('repair-mode').setAttribute('aria-pressed',repair)
-  $('recurring').hidden = !weekly || repair
+  $('home-mode').setAttribute('aria-pressed',home)
+  $('home-panel').hidden = !home
+  $('recurring').hidden = !weekly || repair || home
   $('repairs').hidden = $('repair-import').hidden = !repair
   $('length').hidden = !weekly
   $('single').hidden = !!weekly
   $('demos').hidden = input !== sample
   privacy(renderBusy(next, weekly))
-  if (repair) $('busy-report').hidden = true
+  if (repair || home) $('busy-report').hidden = true
   if (weekly) $('weeks').value = weekly.weeks
   board = next
-  $('warning').hidden = true
+  $('warning').hidden = !needsStart
+  if (needsStart) $('warning').textContent = 'Resolve the highlighted local times in Fixed local time, then choose Repair series again.'
   const {plan, base, picks} = board
   $('title').textContent = plan.title
   $('day').textContent = readable(base) + ', ' + plan.date.slice(0,4)
@@ -83,6 +91,7 @@ function display(input) {
   $('date').max = weekly ? isoDay(Date.parse(LAST) - (weekly.weeks-1)*7*daily) : LAST
   $('next').disabled = $('best').disabled = plan.date === $('date').max
   $('date').value = plan.date
+  $('date').setAttribute('aria-label',repeat?.home ? 'First date in '+repeat.home.label : 'Meeting date in UTC')
   $('duration').value = plan.duration
   $('add').disabled = plan.people.length === MAX_PEOPLE
   $('rows').replaceChildren()
@@ -95,7 +104,8 @@ function display(input) {
     return el
   }))
   select(inspect)
-  if (repair) {
+  if (home) renderHome(schedule,ampm)
+  else if (repair) {
     $('series-copy').disabled = $('series-ics').disabled = true
     repairs.render(schedule,ampm)
   } else if (weekly) renderSeries(weekly,strategy,ampm)
@@ -106,10 +116,19 @@ function revise(changes) {
   const input = schedule ? snapshot() : {...board.plan,at:undefined}
   // New constraints can change which dates need shorter meetings. Ask again.
   if (input.repeat) delete input.repeat.allowShorter
+  const home = input.repeat?.home
+  if (home && changes.people) {
+    const i = schedule.homeInfo.index
+    const previous = board.plan.people[i]
+    const person = changes.people.length === board.plan.people.length ? changes.people[i] :
+      changes.people.find(p=>p.label===home.label) ?? changes.people[0]
+    input.repeat.home = {...home,label:person.label,fold:person.zone===previous.zone ? home.fold : 'reject'}
+  }
   display({...input,...changes})
 }
 function refocusCity(k) {
-  $(strategy === 'repair' ? 'impact-rows' : schedule ? 'bars':'rows').querySelectorAll('.location')[k].focus()
+  const id = strategy === 'home' ? 'home-changes' : strategy === 'repair' ? 'impact-rows' : schedule ? 'bars':'rows'
+  $(id).querySelectorAll('.location')[k].focus()
 }
 function row(p, k) {
   const cells = board.clocks[k]
@@ -306,11 +325,12 @@ $('naming').onsubmit = event => {
 }
 $('meeting').oninput = () => $('meeting').setCustomValidity('')
 $('format').textContent = '24h'
-$('repair-format').onclick = $('series-format').onclick = $('format').onclick = () => {
+$('home-format').onclick = $('repair-format').onclick = $('series-format').onclick = $('format').onclick = () => {
   ampm = !ampm
   $('format').textContent = ampm ? '12h' : '24h'
   select(slot)
-  if (strategy === 'repair') repairs.render(schedule,ampm)
+  if (strategy === 'home') renderHome(schedule,ampm)
+  else if (strategy === 'repair') repairs.render(schedule,ampm)
   else if (schedule) renderSeries(schedule,strategy,ampm)
 }
 for (const duration of DURATIONS) $('duration').append(new Option(duration + ' min',duration))
@@ -375,8 +395,8 @@ function coverageReviewed() {
 $('times').onclick = () => {
   if (coverageReviewed()) copyText(summary(board.plan,slot),'Copied the meeting and local times')
 }
-$('ics').onclick = $('series-ics').onclick = () => {
-  if (strategy === 'repair' || !coverageReviewed()) return
+$('ics').onclick = $('home-ics').onclick = $('series-ics').onclick = () => {
+  if (strategy === 'repair' || (schedule && !schedule[strategy]) || !coverageReviewed()) return
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')
   const selection = schedule ? schedule[strategy].slots : slot
   const name = (schedule ? 'series-' : 'meeting-')+board.plan.date+'.ics'
@@ -402,9 +422,11 @@ function privacy(active) {
   $('privacy').textContent = active ? 'Plan sharing is off. Save JSON includes busy times and calendar ranges.' : privacyNote
 }
 const renderBusy = busyPanel(document,{
-  el:create, icon, currentSlot:()=>strategy === 'repair' ? repairs.current() : schedule?.[strategy]?.slots[0] ?? slot,
+  el:create, icon, currentSlot:()=>strategy === 'repair' ? repairs.current() :
+    schedule?.homeInfo?.weeks.find(w=>w.slot)?.slot ?? schedule?.[strategy]?.slots[0] ?? slot,
   apply:people=>revise({people})
 })
+const renderHome = homePanel(document,{el:create,icon,max:MAX_PEOPLE,onEdit:editor})
 const repairs = repairPanel(document,{
   el:create, icon, max:MAX_PEOPLE, onEdit:editor,
   onStarts(starts) {
@@ -430,14 +452,34 @@ for (let n=2; n<=MAX_WEEKS; n++) $('weeks').append(new Option(n+' weeks',n))
 for (let i=0; i<sizeOfDay; i++) {
   $('pin').append(new Option(time(i*STEP)))
   $('usual').append(new Option(time(i*STEP)))
+  $('home-time').append(new Option(time(i*STEP)))
 }
 $('weeks').value = 6
 function showSeries(mode) {
   const weeks = Number($('weeks').value)
   const repeat = {...repeatPlan,weeks,strategy:mode}
+  const input = snapshot()
+  if (mode === 'home') {
+    if (!repeat.home) {
+      const first = schedule?.[strategy]?.slots[0] ?? slot
+      const {person,from} = first.rows[0]
+      repeat.home = {label:person.label,at:time(from.wall),fold:'reject'}
+      input.date = isoDay(from.midnight)
+      input.at = first.at
+    }
+    delete repeat.starts
+    delete repeat.allowShorter
+  } else if (repeat.home && mode !== 'repair') {
+    const first = schedule?.homeInfo?.weeks[0].slot
+    if (first) {
+      input.date = isoDay(first.start)
+      input.at = first.at
+    }
+    delete repeat.home
+  }
   // Keep the original appointments while comparing alternatives, including
   // when a user tests a different pin before returning to the repair.
-  if (schedule && !repeat.starts && mode !== strategy) {
+  if (schedule && !repeat.home && !repeat.starts && mode !== strategy && (mode==='repair' || strategy==='repair')) {
     const starts = strategy === 'repair' ? schedule.repairInfo.original : schedule[strategy]?.slots
     if (starts) repeat.starts = starts.map(s=>s.at)
   }
@@ -445,24 +487,42 @@ function showSeries(mode) {
     delete repeat.allowShorter
     if (repeat.starts) repeat.starts = Array.from({length:weeks},(_,i)=>repeat.starts[i] ?? slot.at)
   }
-  try { display({...snapshot(),repeat}) }
+  try { display({...input,repeat}) }
   catch (e) {
     if (schedule) $('weeks').value = schedule.weeks
     notify(e.message)
   }
 }
-$('weekly').onclick = () => showSeries(strategy === 'repair' ? 'rotating' : strategy)
-$('repair-mode').onclick = () => showSeries('repair')
+$('weekly').onclick = () => showSeries(strategy === 'repair' || strategy === 'home' ? 'rotating' : strategy)
+$('home-repair').onclick = $('repair-mode').onclick = () => showSeries('repair')
+$('home-mode').onclick = () => showSeries('home')
+$('edit-home').onclick = () => showSeries('home')
+$('home-city').onchange = $('home-time').onchange = $('home-fold').onchange = event=>{
+  const input = snapshot()
+  const changeCity = event.target === $('home-city')
+  const home = {label:$('home-city').value,at:$('home-time').value,fold:event.target===$('home-fold') ? $('home-fold').value : 'reject'}
+  // Switching the anchor holds the first instant steady, wherever possible.
+  const first = schedule.homeInfo.weeks[0].slot
+  if (changeCity && first) {
+    const from = first.rows[$('home-city').selectedIndex].from
+    input.date = isoDay(from.midnight)
+    home.at = time(from.wall)
+  }
+  input.repeat.home = home
+  try { display(input) }
+  catch (error) { renderHome(schedule,ampm); notify(error.message) }
+}
 $('weeks').onchange = () => showSeries(strategy)
 $('once').onclick = () => {
   const previous = repeatPlan
-  display({...snapshot(),repeat:undefined})
-  repeatPlan = previous
+  const first = schedule?.homeInfo?.weeks[0].slot
+  display({...snapshot(),repeat:undefined,...(first ? {date:isoDay(first.start),at:first.at} : {})})
+  if (!previous?.home) repeatPlan = previous
 }
 $('more').onclick = () => editor(-1)
 $('pin').onchange = () => revise({at:$('pin').value})
-$('series-copy').onclick = () => {
-  if (!coverageReviewed()) return
+$('home-copy').onclick = $('series-copy').onclick = () => {
+  if (!schedule?.[strategy] || !coverageReviewed()) return
   const text = schedule[strategy].slots.map(s => summary({...board.plan,date:isoDay(s.start)},s)).join('\n\n')
   copyText(text,'Copied '+schedule.weeks+' meetings with local times')
 }
@@ -479,6 +539,11 @@ const repairDemo = {
     ...person,busy:[{start:'2026-06-24T14:00Z',end:'2026-06-24T14:15Z'}]
   })
 }
+const homeDemo = {
+  ...sample,title:'Weekly design review',date:'2026-03-04',at:'14:30',
+  repeat:{weeks:6,strategy:'home',home:{label:'New York',at:'09:30',fold:'reject'}}
+}
+$('try-dst').onclick = () => { location.hash = 'dst' }
 $('try-repair').onclick = () => { location.hash = 'repair' }
 $('try-busy').onclick = () => {
   const windows = [['13:00','14:00'],['15:00','16:15'],['11:00','12:30']]
@@ -500,7 +565,10 @@ $('try').onclick = () => display({
 })
 function loadPlan() {
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
-  try { display(location.hash === '#repair' ? repairDemo : location.hash ? decode(location.hash) : sample) }
+  try {
+    const demo = location.hash === '#dst' ? homeDemo : location.hash === '#repair' ? repairDemo : null
+    display(demo ?? (location.hash ? decode(location.hash) : sample))
+  }
   catch {
     if (!board) display(sample)
     $('warning').textContent = 'Could not load this link. The plan below is unchanged. Try opening a JSON plan instead.'

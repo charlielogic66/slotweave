@@ -493,3 +493,98 @@ dialog b { color:var(--ink) }
   #review-dates button { padding:8px 12px }
   #review-time :is(.kept,.delta,.no-fit) { display:table; margin:5px 0 }
 }
+
+/* A local weekly start can move in UTC and for just part of the team. */
+#demos { width:100%; order:1; margin:0 }
+#demos button { color:var(--violet) }
+#try-dst svg { width:16px }
+.home-settings { padding:20px 25px 8px }
+#home-panel .flex,.home-choice { flex-wrap:wrap }
+.home-choice,.home-choice label,#home-fold-setting label,.home-fixed,.home-times { display:flex; align-items:center; gap:10px }
+.home-choice { font-weight:600; letter-spacing:-.015em }
+.home-choice select { background:#f7f6ff; color:#4633b6; border-color:#c7bff3; font-weight:650 }
+.home-choice label { min-width:0 }
+#home-city { max-width:min(44vw,330px) }
+#home-note,#home-fold-setting { color:var(--ink2); font-size:.91rem; margin-top:9px; overflow-wrap:anywhere }
+#home-fold-setting label { flex-wrap:wrap }
+#home-fold { padding:6px; color:var(--ink) }
+#home-candidates { margin-top:8px; color:var(--ink) }
+#home-repair { color:var(--violet); margin-top:6px; font-size:.87rem }
+#home-add { color:var(--violet); padding:7px }
+#home-format { padding:6px 10px; font-size:.8rem }
+#home-alert { margin:13px 0; background:#ffebef; color:var(--rose); padding:12px; border-radius:9px; overflow-wrap:anywhere }
+#home-changes { margin-top:14px }
+.home-row { border-top:1px solid #eeedf4; padding:10px 0; display:grid; align-items:center; grid-template-columns:minmax(130px,23%) minmax(0,1fr) auto; gap:18px }
+.home-row .location { font-size:1rem }
+.home-times { gap:10px; flex-wrap:wrap }
+.home-times span { min-width:116px; padding:5px 13px; border-radius:8px; font-weight:650; color:var(--forest); background:#e6f8f1 }
+.home-times small { margin-top:0; color:inherit; font-size:.77rem }
+.shifting .home-times span { background:#f4f5fa; color:var(--ink) }
+.shifting .home-times span:not(:first-child) { background:var(--tint); color:#4936b6 }
+.home-times svg { color:#8589a7; width:16px }
+.home-fixed { color:var(--forest); font-size:.86rem; font-weight:600; gap:5px }
+.home-fixed svg { width:15px }
+.home-count { color:var(--ink2); font-size:.88rem; font-weight:550 }
+.shifting .home-count { color:var(--violet) }
+#clock-details { padding:11px 0 5px; border-top:1px solid #eeedf4; font-size:.87rem }
+#clock-details summary { cursor:pointer; color:var(--violet); font-weight:580 }
+#clock-list p { margin:7px 0; overflow-wrap:anywhere }
+#repair-compare { overflow-wrap:anywhere }
+.home-export { margin:20px 0 12px }
+#home-table { width:100%; text-align:left; border-collapse:separate; border-spacing:0; font-size:.91rem }
+#home-table th,#home-table td { padding:12px 20px; border-bottom:1px solid #eeedf4; min-width:167px; white-space:nowrap }
+#home-table th { color:var(--ink2); font-weight:580; background:#fafafe }
+#home-table th:first-child { position:sticky; left:0; border-right:1px solid #eeedf4; min-width:128px; color:var(--ink) }
+#home-table thead th { position:sticky; top:0; z-index:1; white-space:normal; overflow-wrap:anywhere }
+#home-table thead th:first-child { z-index:2 }
+#home-table td { font-weight:590 }
+#home-table .clock-change { color:#4231a2; background:#f5f3ff }
+#home-table .out { background:#ffefd9; color:#7a3e12 }
+#home-table small { margin-top:1px; font-size:.8rem }
+#home-table .home-busy { background:#ffebef; color:var(--rose); white-space:normal }
+#home-table .home-busy small { color:inherit }
+#home-table .shift-label { display:inline-block; margin-left:7px; border-radius:6px; padding:2px 6px; font-size:.75rem; color:#4836b2; background:#ebe7ff; font-weight:630 }
+@media(max-width:950px) {
+  .modes { width:100% }
+  .modes button { flex:1; padding-inline:4px }
+  #length[hidden] + #busy { width:100% }
+  .home-times span { min-width:92px }
+  #home-table th,#home-table td { padding:10px 13px }
+  #home-table th:first-child { min-width:104px }
+  #home-table .shift-label { display:table; margin:4px 0 0 }
+}
+@media(max-width:690px) {
+  .modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #demos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #demos button { padding:5px 0; font-size:.83rem }
+  .home-settings { padding:15px 15px 5px }
+  .home-choice { gap:8px }
+  .home-choice label { gap:6px; font-size:.9rem }
+  .home-choice select { font-size:.88rem; padding:8px 5px }
+  #home-city { max-width:35vw }
+  #home-note,#home-fold-setting,#home-alert { font-size:.83rem }
+  #home-panel .actions { width:100%; justify-content:space-between }
+  .home-settings .actions button { flex:none }
+  #home-add { padding:4px 0 }
+  .home-row { grid-template-columns:minmax(0,1fr) auto; gap:5px }
+  .home-row .location { padding:0; font-size:.92rem }
+  .home-fixed,.home-count { grid-row:1; grid-column:2; font-size:.8rem }
+  .home-times { grid-column:1/-1; gap:3px }
+  .home-times span { min-width:0; padding:5px 8px; font-size:.9rem }
+  .home-times svg { width:13px }
+  .home-times small { font-size:.74rem }
+  #home-changes { margin-top:10px }
+  #home-table th,#home-table td { font-size:.85rem; min-width:146px }
+  #home-table th:first-child { min-width:98px }
+  #home-table small { font-size:.77rem }
+  #home-panel .table-note { color:var(--ink2) }
+}
+@media(max-width:360px) {
+  #share,#help { font-size:.83rem; padding:6px; white-space:nowrap }
+  #busy-count { font-size:.7rem; padding-left:4px }
+  #length,#length select { font-size:.77rem }
+  #rename { font-size:1.56rem; gap:7px }
+  .home-times span { padding:5px; font-size:.83rem }
+  .home-times small { font-size:.69rem }
+  #home-city { max-width:31vw }
+}
