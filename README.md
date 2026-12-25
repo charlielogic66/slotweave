@@ -2,7 +2,21 @@
 
 Find a meeting time across time zones, working hours and existing bookings. Plan a single meeting or up to 16 weekly dates, see who takes the early call and export the result to your calendar. The planner runs offline in a single HTML file with no account or package install.
 
-**[Download Slotweave v1.2.0](https://github.com/charlielogic66/slotweave/releases/download/v1.2.0/slotweave.html)** · [Busy time walkthrough](docs/busy-ui.md) · [Supported calendars](docs/calendar.md) · [Command-line guide](docs/cli.md)
+**[Try a six-week repair](https://charlielogic66.github.io/slotweave/#repair)** · [Open the planner](https://charlielogic66.github.io/slotweave/) · [Repair guide](docs/repair.md) · [Example JSON](examples/repair.json)
+
+## One conflict, one change
+
+New York is busy for the first 15 minutes of the June 24 meeting. Moving all six dates to 13:00 UTC would work. **Repair series** keeps five confirmed starts at 14:00 and moves only June 24 to **14:15 UTC**. Select the date to compare the local times in New York, London and Helsinki.
+
+[![The six-week plan highlights one moved meeting and shows the local changes for three cities](docs/repair.png)](https://charlielogic66.github.io/slotweave/#repair)
+
+Choose **Edit confirmed starts** to adjust the start of each meeting. Add bookings under **Busy time**. Shorter meetings require your approval. **Copy changes** and **Save .txt** share only the revisions. Update existing events in your calendar manually. The CLI can generate new calendar entries, which can duplicate existing appointments.
+
+```sh
+node scripts/plan.mjs examples/repair.json --changes-only
+```
+
+**[Download Slotweave v1.3.0](https://github.com/charlielogic66/slotweave/releases/download/v1.3.0/slotweave.html)** · [Busy time walkthrough](docs/busy-ui.md) · [Supported calendars](docs/calendar.md) · [Command-line guide](docs/cli.md)
 
 ## Try busy times
 
