@@ -60,7 +60,7 @@ node scripts/plan.mjs examples/design.json --weeks 2 \
 
 These two calendars overlap in both weeks. The selected starts are 14:00 UTC both weeks. The two calendars together exclude 14 distinct starts across the two dates. The count measures unavailable meeting starts, so overlapping blocks affecting one start count only once.
 
-**Check coverage after edits.** Imports cover the displayed window from 00:00 UTC on the first date through the end of a 23:45 UTC meeting on the last date. A saved location's `calendarRange` records the last import window, including when no events matched. It cannot establish whether the source file was complete or up to date. Changing dates, lengthening a meeting or adding weeks can expose unchecked time. Refresh all relevant calendars before using the results. For a replacement snapshot, clear the old blocks first and restore any manual entries. The CLI re-reads each supplied file on every run.
+**Check coverage after edits.** Imports cover the displayed window from 00:00 UTC on the first date through the end of a 23:45 UTC meeting on the last date. [Fixed local time](home.md) also covers adjacent UTC dates. A saved location's `calendarRange` records the last import window, including when no events matched. It cannot establish whether the source file was complete or up to date. Changing dates, lengthening a meeting or adding weeks can expose unchecked time. Refresh all relevant calendars before using the results. For a replacement snapshot, clear the old blocks first and restore any manual entries. The CLI re-reads each supplied file on every run.
 
 ## When a start is unavailable
 

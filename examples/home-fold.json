@@ -1,0 +1,10 @@
+{
+  "title": "Overnight handoff",
+  "date": "2026-10-25",
+  "duration": 60,
+  "repeat": { "weeks": 3, "strategy": "home", "home": { "label": "New York", "at": "01:30" } },
+  "people": [
+    { "label": "New York", "zone": "America/New_York", "start": "22:00", "end": "06:00", "days": [6] },
+    { "label": "Delhi", "zone": "Asia/Kolkata", "start": "09:00", "end": "17:00", "days": [0] }
+  ]
+}

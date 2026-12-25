@@ -22,7 +22,7 @@ The numbers are cumulative time outside each city's working hours. Rotation shar
 
 ## How the weekly strategies work
 
-The first date is a UTC date. Each subsequent board starts seven UTC dates later. We recompute the [96 quarter-hour candidates](ranking.md) on every date. A participant may see a different local weekday, date or UTC offset. Every meeting lasts the requested number of elapsed minutes unless you explicitly allow a shorter repair.
+By default the first date is a UTC date. Each subsequent board starts seven UTC dates later. We recompute the [96 quarter-hour candidates](ranking.md) on every date. **Fixed local time** counts weeks on the chosen location's calendar. A participant may see a different local weekday, date or UTC offset. Every meeting lasts the requested number of elapsed minutes unless you explicitly allow a shorter repair.
 
 | Strategy | Selection |
 | --- | --- |
@@ -30,6 +30,7 @@ The first date is a UTC date. Each subsequent board starts seven UTC dates later
 | Weekly picks | Choose the highest ranked one-off candidate each week, independently. |
 | Fixed UTC | Test every constant UTC start. Minimize total affected schedule occurrences, total minutes outside, largest cumulative burden, then sum of squared burdens. |
 | Pinned | Use your specified UTC start on every date. Keep it even when a better fit exists. |
+| [Fixed local time](home.md) | Keep one location's weekday and start time. Show offset changes for each location and resolve repeated hours before export. |
 | Rotation | Keep each week's minimum affected count, then its minimum outside minutes at that count. Search the remaining assignments for a balanced series. |
 | [Repair series](repair.md) | Start from confirmed times. Keep each meeting that still fits and move only the conflicts to the nearest time inside every shift. |
 

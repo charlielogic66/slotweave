@@ -1,0 +1,12 @@
+{
+  "title": "Weekly design review",
+  "date": "2026-03-04",
+  "duration": 60,
+  "at": "14:30",
+  "repeat": { "weeks": 6, "strategy": "home", "home": { "label": "New York", "at": "09:30" } },
+  "people": [
+    { "label": "New York", "zone": "America/New_York", "start": "09:00", "end": "18:00", "days": [1, 2, 3, 4, 5] },
+    { "label": "London", "zone": "Europe/London", "start": "09:00", "end": "18:00", "days": [1, 2, 3, 4, 5] },
+    { "label": "Helsinki", "zone": "Europe/Helsinki", "start": "10:00", "end": "19:00", "days": [1, 2, 3, 4, 5] }
+  ]
+}

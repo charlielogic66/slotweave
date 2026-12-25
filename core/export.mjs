@@ -28,7 +28,8 @@ export function changeSummary(plan,repairInfo) {
   const utc = slot => slot.at + ' UTC (' + (slot.end-slot.start)/MINUTE + ' min)'
   for (const {date,before,after} of issues) {
     if (!after || after.blocked || after.conflicts) throw Error('Choose an available time within every shift.')
-    lines.push('',date + ' · ' + utc(before) + ' → ' + utc(after))
+    const nextDate = isoDay(after.start) === date ? '' : isoDay(after.start) + ' · '
+    lines.push('',date + ' · ' + utc(before) + ' → ' + nextDate + utc(after))
     after.rows.forEach((r,k)=>{
       lines.push(r.person.label + ' · ' + localRange(before.rows[k]) + ' → ' + localRange(r))
     })

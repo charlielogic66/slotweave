@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { isoDay, time, MINUTE } from '../core/clock.mjs'
+import { isoDay, time, offset, MINUTE } from '../core/clock.mjs'
 import { calendar, changeSummary, labels, summary } from '../core/export.mjs'
 import { build, check, busyRange, MAX_BUSY, MAX_PLAN_BYTES } from '../core/plan.mjs'
 import { parseCalendar, MAX_CALENDAR_BYTES } from '../core/calendar.mjs'
@@ -11,12 +11,16 @@ import { MAX_WEEKS, nightMinutes, repetition, series, STRATEGIES } from '../core
 const help = `Slotweave • Schedule a meeting or compare weekly schedules.
 
 Usage: node scripts/plan.mjs PLAN.json [--busy LABEL=PATH] [--weeks N] [--strategy NAME]
+             [--home LABEL --local-at HH:MM] [--fold earlier|later|reject]
              [--allow-shorter] [--changes-only | --json] [--ics PATH]
 
   PLAN.json          Read one plan from a file, or use - for standard input.
   --busy LABEL=PATH  Add busy intervals from a local .ics file. Repeat for more files.
-  --weeks N          Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
-  --strategy NAME    Select rotating, daytime, fixed, naive, pinned or repair.
+  --weeks N          Compare 2–${MAX_WEEKS} weekly meetings.
+  --strategy NAME    Select rotating, daytime, fixed, naive, pinned, home or repair.
+  --home LABEL       Keep one location's local date and time. Defaults to strategy home.
+  --local-at HH:MM   Set the start in the home location. The plan date is local.
+  --fold CHOICE      Resolve repeated local times with earlier, later or reject (default).
   --allow-shorter    In repair, shorten only dates with no full-length fit.
   --changes-only     In repair, list and export just the changes. Omit --json.
   --json             Print the selection and alternatives as JSON.
@@ -31,6 +35,7 @@ saved weekly settings. With no saved strategy, a series uses pinned when
   node scripts/plan.mjs examples/design.json --busy "New York=examples/calendar.ics"
   node scripts/plan.mjs examples/dst.json --json --ics handoff.ics
   node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating
+  node scripts/plan.mjs examples/home.json --json
   node scripts/plan.mjs examples/repair.json --changes-only --ics changes.ics`
 
 function readPlan(path) {
@@ -43,11 +48,11 @@ function readPlan(path) {
   }
 }
 
-function addCalendars(input, files = [], weeks = 1) {
+function addCalendars(input, files = [], weeks = 1, repeat) {
   const hasRange = Array.isArray(input?.people) && input.people.some(p => p?.calendarRange)
   if (!files.length && !hasRange) return input
   const plan = check(input)
-  const range = busyRange(plan, weeks)
+  const range = busyRange(plan, weeks, repeat)
   for (const { label, calendarRange } of plan.people) {
     if (calendarRange && (range.startMs < Date.parse(calendarRange.start) || range.endMs > Date.parse(calendarRange.end))) {
       console.error('slotweave: Saved calendar data for %s misses part of the search. Refresh it before relying on these times.', label)
@@ -104,11 +109,15 @@ function report({ plan, chosen, picks, blockedCount }, json) {
   return [summary(plan, chosen), '', fit(chosen), ...excluded, '', 'Suggested starts (UTC)', ...suggestions].join('\n')
 }
 
-function repairFailure(info) {
-  if (!info) return 'Repair requires an "at" time or repeat.starts for the confirmed meetings.'
+function repairFailure(info,home) {
+  if (!info) return 'Repair requires an "at" time, repeat.starts or repeat.home for the confirmed meetings.'
   const failures = info.issues.filter(issue => !issue.after)
-  const detail = failures.map(({date,shorter,suggestion}) => date + (shorter
-    ? ` (${shorter} min fits at ${suggestion.at} UTC)` : ' (even 15 min cannot fit)'))
+  const detail = failures.map(({date,before,shorter,suggestion})=>{
+    const day = home ? isoDay(before.rows[home.index].from.midnight) + ' in ' + home.label : date
+    if (!shorter) return day + ' (even 15 min cannot fit)'
+    const utcDate = home ? isoDay(suggestion.start) + ' ' : ''
+    return `${day} (${shorter} min fits at ${utcDate}${suggestion.at} UTC)`
+  })
   const advice = info.shorter ? ' Use --strategy repair --allow-shorter to accept shorter meetings on those dates only.' : ''
   return 'No repair fits all shifts and busy blocks on ' + detail.join(', ') + '.' + advice
 }
@@ -123,13 +132,36 @@ function repairDetails({kept, moved, minutesMoved, shortened, issues}) {
   }))}
 }
 
+function homeFailure({label,at,weeks}) {
+  const issues = weeks.filter(w=>w.status !== 'ok').map(({date,status,slot,candidates})=>{
+    const when = `${label} ${date} ${at}`
+    if (status === 'range') return when + ' falls outside supported UTC dates.'
+    if (status === 'gap') return when + ' does not exist after a clock change. Choose a different local time.'
+    if (status === 'ambiguous') {
+      const times = candidates.map(t=>new Date(t).toISOString()).join(' or ')
+      return `${when} is ambiguous (${times}). Choose --fold earlier or --fold later.`
+    }
+    const blocked = slot.rows.filter(r=>r.busy).map(r=>r.person.label)
+    return `${when} overlaps busy time for ${blocked.join(', ')}.`
+  })
+  return issues.join(' ')
+}
+
+function homeDetails({label,zone,at,fold,index,weeks}) {
+  return {label,zone,at,fold,weeks:weeks.map(({date,status,slot,candidates,offsetChanges})=>({
+    date,status,utcStart:new Date(slot.start).toISOString(),offsetMinutes:slot.rows[index].from.offset,
+    candidates:candidates.map(t=>new Date(t).toISOString()),offsetChanges
+  }))}
+}
+
 function unavailableStrategies(result) {
   const reasons = {}
   if (!result.fixed) reasons.fixed = 'No single UTC start avoids busy blocks in every week.'
   if (result.pinnedBlockedDates.length) {
     reasons.pinned = 'The pinned UTC start overlaps busy blocks on ' + result.pinnedBlockedDates.join(', ') + '.'
   }
-  if (!result.repair && result.repairInfo) reasons.repair = repairFailure(result.repairInfo)
+  if (!result.repair && result.repairInfo) reasons.repair = repairFailure(result.repairInfo,result.homeInfo)
+  if (!result.home && result.homeInfo) reasons.home = homeFailure(result.homeInfo)
   return reasons
 }
 
@@ -150,8 +182,9 @@ function seriesReport(result, strategy, json) {
     }
   }
   const repair = strategy === 'repair' ? repairDetails(result.repairInfo) : undefined
+  const home = result.homeInfo ? homeDetails(result.homeInfo) : undefined
   if (json) {
-    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, blockedCount, unavailable, comparison, repair, chosen: slots.map(describe) }, null, 2)
+    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, blockedCount, unavailable, comparison, home, repair, chosen: slots.map(describe) }, null, 2)
   }
 
   const lines = [
@@ -168,6 +201,15 @@ function seriesReport(result, strategy, json) {
   if (blockedCount) lines.push(exclusions(blockedCount) + ' across the series.')
   for (const [name, reason] of Object.entries(unavailable)) lines.push(name + ' unavailable. ' + reason)
   if (truncated) lines.push('Rotation search limit reached. A better rotation may exist.')
+  if (home) {
+    lines.push('', `${repair ? 'Original home schedule' : 'Home schedule'} · ${home.at} in ${home.label} (${home.zone})`)
+    for (const w of home.weeks) {
+      const changes = w.offsetChanges.map(c=>`${c.label} ${offset(c.from)} → ${offset(c.to)}`)
+      if (w.candidates.length > 1) changes.push(home.fold + ' occurrence')
+      const extra = changes.length ? ' · ' + changes.join(', ') : ''
+      lines.push(`  ${w.date} (${offset(w.offsetMinutes)}) → ${w.utcStart.slice(0,16).replace('T',' ')} UTC${extra}`)
+    }
+  }
   if (slots.some(s => s.rows.some(r => isoDay(r.from.midnight) !== isoDay(s.start) || r.from.midnight !== r.to.midnight))) {
     lines.push('Check local dates before sharing. Some dates differ from the UTC start date.')
   }
@@ -192,14 +234,19 @@ function seriesReport(result, strategy, json) {
   return lines.join('\n')
 }
 
-function schedule(input, { weeks, strategy, json, busy, ics, 'allow-shorter':allowShorter, 'changes-only':changesOnly }) {
+function schedule(input, { weeks, strategy, json, busy, ics, home, 'local-at':localAt, fold,
+  'allow-shorter':allowShorter, 'changes-only':changesOnly }) {
   const defaults = repetition(input)
-  const name = strategy?.[0] ?? defaults?.strategy ?? (input?.at !== undefined ? 'pinned' : 'rotating')
+  const homeFlags = home || localAt || fold
+  const name = strategy?.[0] ?? (home ? 'home' : defaults?.strategy) ?? (input?.at !== undefined ? 'pinned' : 'rotating')
+  if (homeFlags && !['home','repair'].includes(name)) throw Error('Use home settings with --strategy home or repair.')
+  if ([home,localAt,fold].some(flag=>flag && flag.length !== 1))
+    throw Error('Use each of --home, --local-at and --fold at most once.')
   if ((allowShorter || changesOnly) && name !== 'repair')
     throw Error('Use --allow-shorter or --changes-only with --strategy repair.')
   if (changesOnly && json) throw Error('Use --changes-only for an announcement or --json for the full report.')
   if (!weeks && !defaults) {
-    if (strategy) throw Error('Use --strategy with --weeks or a repeating plan.')
+    if (strategy || homeFlags) throw Error('Use --strategy or --home with --weeks or a repeating plan.')
     const meeting = build(addCalendars(input, busy))
     if (!meeting.picks.length) throw Error('Busy blocks leave no available start on ' + meeting.plan.date + ' UTC.')
     if (!meeting.chosen) throw Error('The selected UTC start overlaps a busy block. Remove "at" to choose automatically.')
@@ -211,15 +258,29 @@ function schedule(input, { weeks, strategy, json, busy, ics, 'allow-shorter':all
     throw Error(`Use --weeks once with an integer from 2 to ${MAX_WEEKS}.`)
   }
   if (strategy && (strategy.length !== 1 || !STRATEGIES.includes(strategy[0]))) {
-    throw Error('Use --strategy once with rotating, daytime, fixed, naive, pinned or repair.')
+    throw Error('Use --strategy once with rotating, daytime, fixed, naive, pinned, home or repair.')
   }
 
   const repeat = {...defaults, weeks:count, strategy:name}
+  if (!['home','repair'].includes(name)) delete repeat.home
+  if (homeFlags) {
+    repeat.home = {
+      label:home?.[0] ?? defaults?.home?.label,
+      at:localAt?.[0] ?? defaults?.home?.at,
+      fold:fold?.[0] ?? defaults?.home?.fold ?? 'reject'
+    }
+  }
+  if (name === 'home' && (!repeat.home?.label || !repeat.home.at))
+    throw Error('Choose a home location with --home LABEL and a local start with --local-at HH:MM.')
   if (allowShorter) repeat.allowShorter = true
   if (name !== 'repair' && count !== defaults?.weeks) delete repeat.starts
-  const result = series({...addCalendars(input, busy, count), repeat}, count)
-  if (name === 'repair' && !result.repair) throw Error(repairFailure(result.repairInfo))
-  if (name !== 'repair' && result.blockedDates.length)
+  const result = series({...addCalendars(input, busy, count, repeat), repeat}, count)
+  if (result.homeInfo && (!result.repairInfo || (name === 'home' && !result.home))) {
+    const advice = result.repair ? ' Try --strategy repair.' : ''
+    throw Error(homeFailure(result.homeInfo) + advice)
+  }
+  if (name === 'repair' && !result.repair) throw Error(repairFailure(result.repairInfo,result.homeInfo))
+  if (!result.homeInfo && name !== 'repair' && result.blockedDates.length)
     throw Error('Busy blocks leave no available UTC start on ' + result.blockedDates.join(', ') + '.')
   if (!result[name]) throw Error(unavailableStrategies(result)[name] ?? 'Pinned meetings require an "at" time in the plan.')
   if (changesOnly) {
@@ -241,6 +302,9 @@ function main() {
       busy: { type: 'string', multiple: true },
       weeks: { type: 'string', multiple: true },
       strategy: { type: 'string', multiple: true },
+      home: { type: 'string', multiple: true },
+      'local-at': { type: 'string', multiple: true },
+      fold: { type: 'string', multiple: true },
       ics: { type: 'string', multiple: true }
     }
   })

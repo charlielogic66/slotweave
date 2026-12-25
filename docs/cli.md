@@ -31,7 +31,7 @@ node scripts/plan.mjs examples/rotation.json --strategy fixed
 node scripts/plan.mjs examples/rotation.json --strategy daytime --ics weekly.ics
 ```
 
-This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "rotating"}`. To try a weekly series with any single-meeting plan, pass `--weeks 6`. The first date counts as week one. Each following start falls on the same UTC weekday seven days later. Choose 2–16 meetings. The last UTC start must be on or before 2099-12-31.
+This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "rotating"}`. To try a weekly series with any single-meeting plan, pass `--weeks 6`. The first date counts as week one. Each following start falls on the same weekday in UTC or, with a home setting, in the chosen location. Choose 2–16 meetings. The last UTC start must be on or before 2099-12-31.
 
 | Strategy | How it picks starts |
 | --- | --- |
@@ -40,13 +40,24 @@ This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "r
 | `fixed` | Finds one UTC start time for the full series, prioritizing fewer conflicts, then fewer minutes outside hours. Local times can change. |
 | `naive` | Takes each week's first single-meeting suggestion independently. |
 | `pinned` | Uses the plan's explicit `at` time in UTC every week. Requires `at`. |
-| `repair` | Keeps every confirmed time that still fits. Moves each conflict to the nearest opening within all shifts on the same UTC date. Requires `at` or `repeat.starts`. |
+| `home` | Keeps one location’s weekday and local start. Requires `repeat.home` or `--home LABEL --local-at HH:MM`. |
+| `repair` | Keeps every confirmed time that still fits. Moves each conflict to the nearest opening within all shifts on the same date. Requires `at`, `repeat.starts` or `repeat.home`. |
 
 The flags `--weeks` and `--strategy` override the corresponding saved fields individually. Without a saved or explicit strategy, a series defaults to `pinned` if `at` is present and `rotating` otherwise. The text report marks the selected strategy and lists every occurrence with local dates and UTC offsets. The calendar contains a separate event for each selected occurrence.
 
 In this example, independent weekly choices put all 360 minutes outside working hours on one office. Rotation gives each office 120 minutes, including a 02:00 start in Madrid. Choosing `daytime` eliminates all 360 night minutes, but doubles time outside shifts to 720 person-minutes. The new totals are 360 for Los Angeles, 60 for Madrid and 300 for Tokyo.
 
 **Check local calendar dates before exporting.** The March 4 daytime meeting begins at 05:00 UTC. In Los Angeles that means 21:00 on March 3. Clock changes can shift this difference during the series.
+
+## Keep a local time through clock changes
+
+```sh
+node scripts/plan.mjs examples/home.json
+node scripts/plan.mjs examples/design.json --weeks 6 --home "New York" --local-at 09:30
+node scripts/plan.mjs examples/home-fold.json --fold later --json
+```
+
+With `--home LABEL`, the plan's first date and `--local-at` both refer to the selected location. The CLI defaults to the `home` strategy when you supply `--home`. Choose `--strategy repair` to use those local appointments as the starting point for repairs. You can also override the time or repeated-hour choice on a saved home plan. [Work through the March example and a repeated hour](home.md).
 
 ## Repair confirmed meetings
 
@@ -85,10 +96,11 @@ Supply one UTF-8 JSON object of up to 16 MiB per invocation. Use `-` to read it 
 | Field | Meaning |
 | --- | --- |
 | `title` | Meeting name, 1–100 characters |
-| `date` | UTC date of the first meeting, YYYY-MM-DD, years 2000–2099 |
+| `date` | First date, YYYY-MM-DD, years 2000–2099. Use the home location's date for `repeat.home` and the UTC date otherwise. |
 | `duration` | Elapsed minutes, one of 15, 30, 45, 60, 90, 120 or 180 |
 | `at` | Optional UTC start. Omit for automatic selection. |
 | `repeat` | Optional weekly settings from the planner. Include both an integer `weeks` and a `strategy` from the table above. |
+| `repeat.home` | For `home` or `repair`, an object with a location `label`, its local start `at` and optional `fold` (`reject`, `earlier` or `later`). Takes precedence over top-level UTC `at`. Omit `repeat.starts`. |
 | `repeat.starts` | Optional array of confirmed UTC times, one per week. Overrides `at` for repair only. When overriding `--weeks` for repair, supply a matching number of starts. |
 | `repeat.allowShorter` | Optional boolean. Set to `true` to let repair shorten meetings that cannot fit at the requested duration. |
 | `people` | Array of 1–12 schedules |
@@ -118,6 +130,8 @@ For one meeting, `--json` writes one object with `title`, `date`, `duration`, `b
 - The [night shift](../examples/night-shift.json) starts on Friday in Dublin and ends on Saturday. The [date line example](../examples/date-line.json) shows two offices with matching clock times a calendar day apart.
 
 For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated`, `comparison` and `unavailable`. Only feasible strategies appear in `comparison`. The `unavailable` object explains which strategies bookings or shift constraints ruled out. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
+
+For a home plan, `home` contains the location's `label`, `zone`, local `at`, repeated-hour policy `fold` and an array of `weeks`. Each week has a local `date`, `utcStart`, home `offsetMinutes`, possible UTC `candidates`, `status` and `offsetChanges` across locations. Each change lists the location index and label with its previous and current offsets (`from` and `to` in minutes east of UTC). With repair, `home.weeks` describes the original appointments and `chosen` gives the repaired meetings. The UTC strategies and `blockedCount` still refer to the numbered dates in UTC, which can differ from the dates of home meetings.
 
 For `--strategy repair`, the `repair` object reports `kept`, `moved` (all changed meetings, including any shortened in place), `shortened` and `minutesMoved` (sum of absolute start shifts). Each entry in `repair.issues` gives the UTC `date`, signed `deltaMinutes`, new `duration` in minutes and the `before` and `after` slots with local times. The `affected` array identifies each original conflict by `label`, `blocked` and `outsideMinutes`. The top-level `duration` is the requested length. Use each chosen slot's `start` and `end` for its actual length.
 

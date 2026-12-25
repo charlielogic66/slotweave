@@ -46,9 +46,13 @@ export function normalizeBusy(busy = []) {
 
 // For a checked plan, include every possible start and the full duration of
 // the last meeting, even when a 23:45 UTC start runs into the next day.
-export function busyRange(plan, weeks = 1) {
-  const startMs = utcDay(plan.date)
-  const endMs = startMs + ((weeks-1)*7*DAY + DAY - STEP + plan.duration)*MINUTE
+export function busyRange(plan, weeks = 1, repeat = plan.repeat) {
+  // A home date and its nearest in-shift alternatives can fall on the
+  // previous or following UTC day. Include the complete search window.
+  const margin = repeat?.home ? DAY*MINUTE : 0
+  const startMs = Math.max(utcDay(FIRST),utcDay(plan.date)-margin)
+  const last = Math.min(utcDay(LAST),utcDay(plan.date)+(weeks-1)*7*DAY*MINUTE+margin)
+  const endMs = last + (DAY - STEP + plan.duration)*MINUTE
   return {startMs,endMs}
 }
 

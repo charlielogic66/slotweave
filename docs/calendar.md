@@ -1,6 +1,6 @@
 # Import a calendar as busy time
 
-Set the UTC date, meeting duration and number of weeks first. In **Busy time**, choose the location whose calendar you have, select **Import .ics**, check the times and warnings, then choose **Apply changes**. For a fresh snapshot, **Clear for location** before importing. Clearing also removes manually entered blocks for that location. Cancel discards the draft.
+Set the first date, meeting duration and number of weeks first. Use a UTC date unless planning around a [fixed local time](home.md). In **Busy time**, choose the location whose calendar you have, select **Import .ics**, check the times and warnings, then choose **Apply changes**. For a fresh snapshot, **Clear for location** before importing. Clearing also removes manually entered blocks for that location. Cancel discards the draft.
 
 Slotweave reads the file locally once. It keeps UTC intervals and the import window in the plan. It discards event names, descriptions, identifiers, links, attachments and attendee lists. It never follows links or runs alarms. **Save JSON includes busy times**, which can reveal someone’s schedule. Only share the file with people who should see those times.
 
@@ -44,7 +44,7 @@ This is a subset of [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html). Use
 
 - **Clock changes.** The importer rejects skipped and repeated local times, including generated occurrences. Use UTC to specify the exact instant. Embedded `VTIMEZONE` rules are ignored with a warning. If they differ from the device’s rules, export in UTC.
 - **Complex series.** Monthly or yearly event rules, unsupported rule parts, `RDATE`, `EXRULE` and individual overrides (`RECURRENCE-ID`) stop the import. Export separate occurrences or UTC free/busy periods. Use a snapshot instead of invitations or cancellation messages.
-- **Coverage.** The import window runs from midnight UTC on the first date to the end of the last possible meeting on the final date. A 60-minute meeting starting at 23:45 ends at 00:45 the next day. Earlier events that overlap the window count. Intervals are clipped to the window, sorted and merged when they touch or overlap.
+- **Coverage.** The import window runs from midnight UTC on the first date to the end of the last possible meeting on the final date. A 60-minute meeting starting at 23:45 ends at 00:45 the next day. For a fixed local time, the window extends one UTC date on each side within the supported date range. Earlier events that overlap the window count. Intervals are clipped to the window, sorted and merged when they touch or overlap.
 - **Size.** The parser accepts calendar dates from 1970 through 2200 and windows up to 366 days. It stops at 10,000 overlapping input periods, 30,000 parsed dates or generated occurrences, or 500,000 calendar days examined across series. Narrow the export if a limit is reached. A failed import returns no partial schedule.
 
 See [busy time and the plan format](busy.md) for manual blocks and [the parser tests](../tests/calendar.test.mjs) for edge cases.

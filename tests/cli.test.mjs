@@ -403,3 +403,101 @@ test('a single short gap can rescue a date with zero full-length starts', () => 
   assert.equal(repair.issues[0].deltaMinutes,0)
   assert.equal(chosen[3].end,'2026-06-24T14:15:00.000Z')
 })
+
+test('home series export the actual UTC starts and explain changes for each location', t => {
+  const path = calendarPath(t)
+  const result = run(['examples/home.json','--json','--ics',path])
+  assert.equal(result.status,0,result.stderr)
+  const {chosen,home,strategy} = JSON.parse(result.stdout)
+  assert.equal(strategy,'home')
+  assert.ok(chosen.every(s=>s.people[0].start.time==='09:30'))
+  assert.deepEqual(home.weeks.map(w=>w.utcStart),chosen.map(s=>s.start))
+  assert.deepEqual(home.weeks.map(w=>w.offsetMinutes),[-300,-240,-240,-240,-240,-240])
+  assert.deepEqual(home.weeks[4].offsetChanges.map(c=>c.label),['London','Helsinki'])
+  const content = readFileSync(path,'utf8')
+  assert.match(content,/DTSTART:20260304T143000Z/)
+  assert.match(content,/DTSTART:20260311T133000Z/)
+  const plain = run(['examples/design.json','--weeks','2','--home','new york','--local-at','09:30'])
+  assert.equal(plain.status,0,plain.stderr)
+  assert.match(plain.stdout,/Home schedule · 09:30 in New York/)
+  assert.match(plain.stdout,/2026-06-03 .*13:30 UTC/)
+})
+
+test('unresolved home clocks never produce a partial calendar or a silent repair', t => {
+  const path = calendarPath(t)
+  for (const args of [[],['--strategy','repair']]) {
+    const result = run(['examples/home-fold.json','--ics',path,'--json',...args])
+    assert.equal(result.status,1)
+    assert.equal(result.stdout,'')
+    assert.match(result.stderr,/2026-11-01 01:30 .*ambiguous .*--fold earlier .*--fold later/)
+    assert.equal(existsSync(path),false)
+  }
+  const plan = JSON.parse(readFileSync(new URL('examples/home-fold.json',root)))
+  plan.date = '2026-03-01'
+  const gap = run(['-','--local-at','02:30','--fold','later','--ics',path],JSON.stringify(plan))
+  assert.equal(gap.status,1)
+  assert.match(gap.stderr,/2026-03-08 02:30 does not exist/)
+  assert.equal(existsSync(path),false)
+  for (const [fold,at] of [['earlier','05:30'],['later','06:30']]) {
+    const result = run(['examples/home-fold.json','--fold',fold,'--json'])
+    assert.equal(result.status,0,result.stderr)
+    assert.equal(JSON.parse(result.stdout).chosen[1].at,at)
+  }
+})
+
+test('home calendar imports cover a booking on the preceding UTC date and repair only that date', t => {
+  const path = calendarPath(t)
+  writeFileSync(path,[
+    'BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT',
+    'DTSTART:20260303T233000Z','DTEND:20260303T234500Z','SUMMARY:Private booking',
+    'END:VEVENT','END:VCALENDAR',''
+  ].join('\r\n'))
+  const plan = JSON.parse(readFileSync(new URL('examples/home.json',root)))
+  plan.people = [{label:'Tokyo',zone:'Asia/Tokyo',days:[3],start:'08:00',end:'18:00'}]
+  plan.repeat.home = {label:'Tokyo',at:'08:30'}
+  const args = ['-','--busy','Tokyo='+path]
+  const blocked = run(args,JSON.stringify(plan))
+  assert.equal(blocked.status,1)
+  assert.match(blocked.stderr,/Tokyo 2026-03-04 08:30 overlaps busy time/)
+  const result = run([...args,'--strategy','repair','--json'],JSON.stringify(plan))
+  assert.equal(result.status,0,result.stderr)
+  const {chosen,repair} = JSON.parse(result.stdout)
+  assert.equal(chosen[0].start,'2026-03-03T23:45:00.000Z')
+  assert.deepEqual([repair.kept,repair.moved,repair.minutesMoved],[5,1,15])
+  assert.doesNotMatch(result.stdout,/Private booking|calendarRange/)
+  const notice = run([...args,'--strategy','repair','--changes-only'],JSON.stringify(plan))
+  assert.equal(notice.status,0,notice.stderr)
+  assert.match(notice.stdout,/Tokyo .*08:30 .*08:45/)
+  assert.doesNotMatch(notice.stdout,/busy|Private booking|calendarRange/i)
+})
+
+test('home-specific options reject incomplete or inconsistent settings',()=>{
+  for (const args of [
+    ['examples/design.json','--home','London'],
+    ['examples/design.json','--weeks','3','--home','London'],
+    ['examples/design.json','--weeks','3','--local-at','10:00'],
+    ['examples/home.json','--fold','later','--fold','earlier'],
+    ['examples/home.json','--fold','automatic'],
+    ['examples/home.json','--home','Unknown'],
+    ['examples/home.json','--strategy','fixed','--local-at','10:00']
+  ]) {
+    const result = run(args)
+    assert.equal(result.status,1,args.join(' '))
+    assert.equal(result.stdout,'')
+    assert.match(result.stderr,/home|--weeks/)
+  }
+})
+
+test('a booking in the clock change demo edits one date and preserves both UTC offsets',()=>{
+  const args = ['examples/home.json','--busy','New York=examples/home-busy.ics']
+  const blocked = run(args)
+  assert.equal(blocked.status,1)
+  assert.match(blocked.stderr,/2026-03-18 09:30 overlaps busy time.*--strategy repair/)
+  const result = run([...args,'--strategy','repair','--json'])
+  assert.equal(result.status,0,result.stderr)
+  const {repair,home,chosen} = JSON.parse(result.stdout)
+  assert.deepEqual([repair.kept,repair.moved,repair.minutesMoved],[5,1,15])
+  assert.equal(home.weeks[2].status,'busy')
+  assert.deepEqual(chosen.map(s=>s.at),['14:30','13:30','13:45','13:30','13:30','13:30'])
+  assert.doesNotMatch(result.stdout,/Another meeting|review-clash/)
+})

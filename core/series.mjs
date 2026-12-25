@@ -1,10 +1,10 @@
-// Weekly schedules use UTC date anchors. Rebuild each local clock on its
-// actual date so each office can enter and leave daylight saving independently.
-import { buildDates, distance, DURATIONS, LAST, shorterStarts } from './plan.mjs'
+// Rebuild each local clock on its actual date so each office can enter
+// and leave daylight saving independently.
+import { buildDates, busyRange, distance, DURATIONS, FIRST, LAST, shorterStarts } from './plan.mjs'
 import { DAY, MINUTE, STEP, parseTime, utcDay, isoDay, local } from './clock.mjs'
 
 export const MAX_WEEKS = 16
-export const STRATEGIES = ['rotating','daytime','fixed','naive','pinned','repair']
+export const STRATEGIES = ['rotating','daytime','fixed','naive','pinned','repair','home']
 const MAX_STATES = 512
 const sumSquares = totals => totals.reduce((s,x) => s+x*x, 0)
 
@@ -149,19 +149,23 @@ function rotation(boards) {
 
 // Repair only allows in-shift starts. As a tie-break count all local
 // midnight–06:00 minutes here, including those on a scheduled night shift.
-function nearestStart(board,slots,before) {
+function nearestStart(boards,before,homeIndex,duration) {
   let winner = null, rank
-  for (const slot of slots) {
-    if (slot.blocked || slot.conflicts) continue
-    const delta = Math.abs(slot.i-before.i)
-    if (rank && delta > rank[0]) continue
-    let night = 0
-    const size = (slot.end-slot.start)/(MINUTE*STEP)
-    for (const clock of board.clocks) {
-      for (let j=slot.i; j<slot.i+size; j++) if (clock[j].wall < 360) night += STEP
+  for (const board of boards) {
+    const slots = duration ? shorterStarts(board,duration) : board.slots
+    for (const slot of slots) {
+      if (slot.blocked || slot.conflicts) continue
+      if (homeIndex !== undefined && slot.rows[homeIndex].from.midnight !== before.rows[homeIndex].from.midnight) continue
+      const delta = Math.abs(slot.start-before.start)
+      if (rank && delta > rank[0]) continue
+      let night = 0
+      const size = (slot.end-slot.start)/(MINUTE*STEP)
+      for (const clock of board.clocks) {
+        for (let j=slot.i; j<slot.i+size; j++) if (clock[j].wall < 360) night += STEP
+      }
+      const score = [delta,night,slot.start]
+      if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
     }
-    const score = [delta,night,slot.i]
-    if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
   }
   return winner
 }
@@ -182,24 +186,26 @@ function repairSettings(repeat,weeks) {
   return settings
 }
 
-// Each UTC date has its own independent set of feasible starts. Keeping
+// Each date has its own independent set of feasible starts. Keeping
 // every valid booking minimizes the number of changes. Taking the nearest
 // feasible start on each remaining date minimizes total displacement.
-function repairSeries(boards,{starts,allowShorter}) {
+function repairSeries(boards,{starts,allowShorter},homeInfo,groups) {
   const {at,duration} = boards[0].plan
-  if (!starts && at === undefined) return {repair:null,repairInfo:null}
-  const original = boards.map((board,k)=>board.slots[parseTime(starts?.[k] ?? at)/STEP])
+  if (!homeInfo && !starts && at === undefined) return {repair:null,repairInfo:null}
+  const original = homeInfo ? homeInfo.weeks.map(w=>w.slot) :
+    boards.map((board,k)=>board.slots[parseTime(starts?.[k] ?? at)/STEP])
+  if (original.some(slot=>!slot)) return {repair:null,repairInfo:null}
   const issues = [], failedDates = []
   let moved = 0, minutesMoved = 0, shortened = 0, shorter = duration
-  const slots = boards.map((board,k)=>{
-    const before = original[k]
+  const slots = original.map((before,k)=>{
     if (!before.blocked && !before.conflicts) return before
-    const date = board.plan.date
-    let after = nearestStart(board,board.slots,before)
+    const date = isoDay(before.start)
+    const nearest = length => nearestStart(groups[k],before,homeInfo?.index,length)
+    let after = nearest()
     let suggestion = null, length = null
     if (!after) {
       for (let i=DURATIONS.indexOf(duration)-1; i>=0; i--) {
-        suggestion = nearestStart(board,shorterStarts(board,DURATIONS[i]),before)
+        suggestion = nearest(DURATIONS[i])
         if (suggestion) { length = DURATIONS[i]; break }
       }
       shorter = Math.min(shorter,length ?? 0)
@@ -224,6 +230,70 @@ function repairSeries(boards,{starts,allowShorter}) {
   return {repair:failedDates.length ? null : summarizeSeries(slots),repairInfo}
 }
 
+function homeSettings(input) {
+  const {home,strategy,starts} = input.repeat ?? {}
+  if (home === undefined && strategy !== 'home') return undefined
+  if (!['home','repair'].includes(strategy) || starts !== undefined)
+    throw Error('Use repeat.home with the home or repair strategy and omit repeat.starts.')
+  const {label,at,fold = 'reject'} = home ?? {}
+  const match = typeof label === 'string' && Array.isArray(input.people) &&
+    input.people.find(p=>typeof p?.label === 'string' && p.label.trim().toLowerCase() === label.trim().toLowerCase())
+  if (!match) throw Error('Choose a location from the plan for repeat.home.label.')
+  parseTime(at)
+  if (!['reject','earlier','later'].includes(fold)) throw Error('Choose reject, earlier or later for repeat.home.fold.')
+  return {label:match.label.trim(),at,...(home.fold === undefined ? {} : {fold})}
+}
+
+// A local date may span two UTC dates, or disappear entirely. Examine every
+// quarter-hour instant on the neighboring boards and round-trip to the exact
+// local date and clock. Never infer a one-hour shift or pick a fold silently.
+function homeSchedule(plan,dates,groups,home) {
+  if (!home) return {home:null,homeInfo:null}
+  const {label,at,fold = 'reject'} = home
+  const index = plan.people.findIndex(p=>p.label===label)
+  const zone = plan.people[index].zone
+  const wall = parseTime(at)
+  let previous
+  const weeks = dates.map((date,k)=>{
+    const day = utcDay(date)
+    const matches = groups[k].flatMap(board=>board.slots.filter(slot=>{
+      const from = slot.rows[index].from
+      return from.midnight === day && from.wall === wall
+    }))
+    const candidates = matches.map(slot=>slot.start)
+    let status = 'ok', slot = null
+    if (!matches.length) {
+      status = 'gap'
+      // At the year limits a real local time may be on an unsupported UTC date.
+      if (date === FIRST || date === LAST) {
+        const outside = day + (date === FIRST ? -1 : 1)*DAY*MINUTE
+        for (let i=0; i<DAY; i+=STEP) {
+          const instant = outside+i*MINUTE
+          const here = local(instant,zone)
+          if (here.midnight === day && here.wall === wall) candidates.push(instant)
+        }
+        if (candidates.length) status = 'range'
+      }
+    } else if (matches.length > 1 && fold === 'reject') status = 'ambiguous'
+    else {
+      slot = fold === 'later' ? matches.at(-1) : matches[0]
+      if (slot.blocked) status = 'busy'
+    }
+    const offsetChanges = []
+    if (previous && slot) slot.rows.forEach((row,i)=>{
+      const from = previous.rows[i].from.offset, to = row.from.offset
+      if (from !== to) offsetChanges.push({index:i,label:row.person.label,from,to})
+    })
+    previous = slot
+    return {date,status,slot,candidates,offsetChanges}
+  })
+  const range = busyRange(plan,weeks.length,{home})
+  return {
+    home:weeks.every(w=>w.status === 'ok') ? summarizeSeries(weeks.map(w=>w.slot)) : null,
+    homeInfo:{label,at,zone,fold,index,weeks,range}
+  }
+}
+
 export function repetition(input) {
   if (input?.repeat === undefined) return null
   const {weeks,strategy} = input.repeat ?? {}
@@ -234,9 +304,10 @@ export function repetition(input) {
   if (strategy === 'pinned' && input.at === undefined)
     throw Error('Pinned meetings require an "at" time in the plan.')
   const settings = repairSettings(input.repeat,weeks)
-  if (strategy === 'repair' && input.at === undefined && !settings.starts)
-    throw Error('Repair requires an "at" time or repeat.starts for the confirmed meetings.')
-  return {weeks,strategy,...settings}
+  const home = homeSettings(input)
+  if (strategy === 'repair' && input.at === undefined && !settings.starts && !home)
+    throw Error('Repair requires an "at" time, repeat.starts or repeat.home for the confirmed meetings.')
+  return {weeks,strategy,...settings,...(home ? {home} : {})}
 }
 
 export function series(input,weeks) {
@@ -246,12 +317,19 @@ export function series(input,weeks) {
   const dates = Array.from({length:weeks}, (_,k) => isoDay(first + k*7*DAY*MINUTE))
   if (dates[weeks-1]>LAST) throw Error('The last weekly meeting must start by ' + LAST + '.')
   const settings = repairSettings(input.repeat,weeks)
-  const boards = buildDates(input,dates)
+  const home = homeSettings(input)
+  const windows = dates.map(date=>home ? [-1,0,1].map(n=>isoDay(utcDay(date)+n*DAY*MINUTE))
+    .filter(d=>d>=FIRST && d<=LAST) : [date])
+  const daily = new Map(buildDates(input,windows.flat()).map(board=>[board.plan.date,board]))
+  const boards = dates.map(date=>daily.get(date))
+  const groups = windows.map(window=>window.map(date=>daily.get(date)))
   const plan = boards[0].plan
+  const anchored = homeSchedule(plan,dates,groups,home)
   const blockedDates = dates.filter((_,i)=>!boards[i].picks.length)
   const pinnedBlockedDates = dates.filter((_,i)=>plan.at !== undefined && !boards[i].chosen)
   const blockedCount = boards.reduce((n,b)=>n+b.blockedCount,0)
-  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount,...repairSeries(boards,settings)}
+  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount,...anchored,
+    ...repairSeries(boards,settings,anchored.homeInfo,groups)}
   if (blockedDates.length) {
     return {...info,naive:null,pinned:null,fixed:null,daytime:null,rotating:null,truncated:false}
   }

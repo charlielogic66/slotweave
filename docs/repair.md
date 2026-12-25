@@ -28,7 +28,7 @@ For each date without a full-length opening, Slotweave offers the longest suppor
 
 ## How the planner decides
 
-Each start must fall on its original UTC date, on a 15-minute boundary. Every elapsed quarter-hour of the meeting must fit every shift and avoid all [busy blocks](busy.md), including any part after midnight. A booking ending exactly at the meeting start is fine. Local weekdays and offsets are computed for each date.
+Each start must fall on its original date, on a 15-minute boundary. The date is in UTC unless you start from [a fixed local time](home.md). In that case repairs stay on the original day in the chosen location, even across UTC midnight. Every elapsed quarter-hour of the meeting must fit every shift and avoid all [busy blocks](busy.md), including any part after midnight. A booking ending exactly at the meeting start is fine. Local weekdays and offsets are computed for each date.
 
 The planner keeps each confirmed time that passes these checks. Each failed date must change, and each date can be handled independently. Searching all 96 starts for the smallest absolute shift from the original time therefore minimizes total start displacement while changing the fewest meetings. Ties favor fewer person-minutes between 00:00 and 06:00 local, including scheduled night shifts, then earlier UTC starts. When you approve shortening, the same rule applies at the longest duration that fits the affected date.
 
