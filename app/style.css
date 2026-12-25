@@ -189,7 +189,7 @@ dialog b { color:var(--ink) }
 .modebar,.flex,.strategy-note { justify-content:space-between }
 .modebar { margin:-3px 0 18px; flex-wrap:wrap }
 .modes { border-radius:12px; background:#e8e8f0; padding:4px; gap:3px }
-.modes button { color:#545975; border:0; padding:7px 15px; background:none }
+.modes button { color:#545975; border:0; padding:7px 15px; background:none; transition:none }
 .modes [aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 1px 4px #22254d1a }
 #length,#pin-setting,.flex p,.strategy-note,#recurring .key { color:var(--ink2); font-size:.9rem }
 #length select,#pin { padding:8px 10px; color:var(--ink) }
@@ -327,7 +327,7 @@ dialog b { color:var(--ink) }
 #block .hours label { margin-top:8px }
 #busy-feedback { color:var(--forest) }
 #busy-error,#import-result.error { color:var(--rose) }
-#import-result.caution { color:#7a3e12; background:#fff3de; padding:8px 10px; border-radius:7px }
+#import-result.caution,#repair-import { color:#7a3e12; background:#fff3de; padding:8px 10px; border-radius:7px }
 #busy-total { margin-block:10px }
 #clear-blocks { font-size:.85rem; color:var(--rose); padding:8px }
 #blocks { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto }
@@ -366,4 +366,130 @@ dialog b { color:var(--ink) }
 }
 @media (max-width:375px) {
   #block .bar:last-child { flex-wrap:wrap }
+}
+
+/* Keep the proposed changes and the original schedule together. */
+#try-repair { color:var(--violet); padding:8px }
+#try-repair svg { width:16px }
+#demos { flex-wrap:wrap }
+#repairs { display:grid; grid-template-columns:minmax(0,1fr); gap:15px }
+#repairs .card { padding:20px 25px }
+#repairs .flex { flex-wrap:wrap }
+#repair-title,#review-time { font-size:1.55rem; letter-spacing:-.04em }
+#edit-starts { font-size:.88rem }
+#review-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(154px,1fr)); gap:10px; margin-top:17px }
+#review-dates button {
+  padding:11px 16px; background:#f8f9fc; color:var(--ink2); font-size:.89rem;
+  flex-direction:column; align-items:flex-start; gap:2px; border-radius:12px;
+}
+#review-dates button:hover { background:var(--tint) }
+#review-dates strong { color:var(--ink); font-size:1.31rem; letter-spacing:-.025em }
+#review-dates small { display:flex; align-items:center; gap:5px; color:var(--forest); font-weight:590; margin:0 }
+#review-dates svg { width:15px; height:15px }
+#review-dates .moved { border-color:#a99be8; background:#f1efff }
+#review-dates .moved small { color:var(--violet) }
+#review-dates .unresolved { border-color:#ea9fb0; background:#fff4f4 }
+#review-dates .unresolved small { color:var(--rose) }
+#review-dates [aria-pressed=true],#review-dates [aria-pressed=true]:hover {
+  color:white; background:var(--violet); border-color:var(--violet);
+}
+#review-dates [aria-pressed=true].unresolved { background:var(--rose); border-color:var(--rose) }
+#review-dates [aria-pressed=true] :is(strong,small) { color:inherit }
+#shorter { margin-top:14px; background:#fff3de; border-radius:10px; padding:10px 15px }
+#shorter-note { color:#7a3e12; margin:0 }
+#shorter button { color:#7a3e12; font-size:.86rem; border-color:#dcbd96 }
+#repairs .impact { padding-bottom:9px }
+#review-day { color:var(--ink); font-weight:590; margin-top:0 }
+#review-time { line-height:1.45; margin-top:2px }
+#review-time strong { color:var(--violet) }
+#review-time :is(.kept,.delta,.no-fit) {
+  display:inline-block; color:var(--violet); background:var(--tint); border-radius:20px; padding:4px 11px;
+  font-size:.85rem; letter-spacing:normal; vertical-align:middle; margin-left:12px; font-weight:580;
+}
+#review-time .kept { color:var(--forest); background:#dff9ef }
+#review-time .no-fit { color:var(--rose); background:#ffebef }
+#review-reason { overflow-wrap:anywhere }
+#repair-add { color:var(--violet); padding:6px }
+#repair-format { padding:5px 10px; font-size:.8rem }
+#local-impact { width:100%; table-layout:fixed; border-collapse:collapse; margin-top:14px; text-align:left }
+#local-impact thead { font-size:.86rem; color:var(--ink2) }
+#local-impact th,#local-impact td { padding:8px 10px; font-weight:550; overflow-wrap:anywhere }
+#local-impact th:first-child { padding-left:0; width:28% }
+#local-impact tbody tr { border-top:1px solid #eeedf4 }
+#local-impact .location { font-size:1rem; padding:0 }
+#local-impact b { font-weight:610 }
+#local-impact small { margin:0 }
+#local-impact .clash,#local-impact .no-fit { color:var(--rose) }
+#local-impact .proposed { color:var(--forest) }
+#repairs .changes { padding-block:17px }
+.changes .actions { margin-left:auto }
+#confirmed select { padding:6px 9px; font-size:.9rem }
+#confirmed-form > .bar { margin-top:18px; gap:6px }
+#originals { margin-top:15px; max-height:48dvh; overflow:auto }
+#originals label { margin:0; padding:7px 5px; border-top:1px solid #eeedf4 }
+@media(max-width:1180px) {
+  #demos { width:100%; margin-left:0; order:1 }
+  #review-dates { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:800px) {
+  #repairs { gap:12px }
+  #repairs .card { padding:16px }
+  #review-dates { gap:7px; margin-top:12px }
+  #review-dates button { padding:9px 10px }
+  #review-dates strong { font-size:1.1rem }
+  #review-dates small { font-size:.77rem; gap:4px }
+  #repairs .impact { padding-bottom:7px }
+  #local-impact { font-size:.9rem }
+  #local-impact th,#local-impact td { padding:10px 5px }
+  #local-impact .location { font-size:.92rem; gap:4px }
+  #review-time,#repair-title { font-size:1.35rem }
+}
+@media(max-width:620px) {
+  .modes { width:100% }
+  .modes button { flex:1; padding-inline:3px }
+  #length[hidden] + #busy { width:100% }
+  #demos button { font-size:.8rem; padding:7px 0; gap:0 }
+  #demos { justify-content:space-between }
+  #repairs .flex { gap:6px }
+  #edit-starts,#repair-add { padding:6px 0; font-size:.84rem }
+  #edit-starts { border-color:transparent; color:var(--violet) }
+  #edit-starts svg,#repair-add svg { width:15px }
+  #repairs .actions { width:100%; justify-content:space-between }
+  #repairs .impact button { flex:none }
+  #review-dates { margin-top:7px }
+  #review-dates button { font-size:.79rem; padding:8px; letter-spacing:-.015em }
+  #review-dates svg { width:13px; height:13px }
+  #review-time :is(.kept,.delta,.no-fit) { margin:0 0 0 5px; font-size:.76rem; padding:3px 8px }
+  #shorter { padding:10px }
+  #local-impact { margin-top:4px }
+  #local-impact thead { font-size:.78rem }
+  #local-impact th,#local-impact td { padding:8px 4px; font-size:.83rem }
+  #local-impact th:first-child { width:29% }
+  #local-impact td:last-child { padding-right:0 }
+  #local-impact .location { display:block; font-size:.87rem }
+  #local-impact .location svg { vertical-align:middle; margin-left:4px; width:12px }
+  #local-impact small { font-size:.74rem; line-height:1.35; margin-top:3px }
+  #repairs .changes .actions { margin-top:9px }
+}
+@media(max-width:410px) {
+  .modes button { font-size:.79rem }
+  #demos button svg { display:none }
+  #demos button { font-size:.79rem }
+  #review-dates button { font-size:.74rem; padding:7px 6px }
+  #review-dates small { font-size:.73rem }
+  #review-dates { gap:5px }
+  #repairs .card { padding:14px }
+  #review-time { font-size:1.22rem }
+  #local-impact th,#local-impact td { font-size:.78rem; padding-inline:2px }
+  #local-impact .location { font-size:.8rem }
+  #confirmed { padding:17px }
+}
+@media(max-width:360px) {
+  #length { gap:4px }
+  #length select { padding-inline:2px }
+  #busy { padding-inline:6px }
+  #busy svg { display:none }
+  #review-dates { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #review-dates button { padding:8px 12px }
+  #review-time :is(.kept,.delta,.no-fit) { display:table; margin:5px 0 }
 }

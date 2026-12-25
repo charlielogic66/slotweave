@@ -49,11 +49,13 @@
       </div>
     </section>
     <div class="modebar">
-      <div class="modes" role="group" aria-label="Meeting frequency">
+      <div class="modes" role="group" aria-label="Planning mode">
         <button id="once" aria-pressed="true" aria-controls="single">One meeting</button>
         <button id="weekly" aria-pressed="false" aria-controls="recurring">Weekly series</button>
+        <button id="repair-mode" aria-pressed="false" aria-controls="repairs">Repair series</button>
       </div>
       <div id="demos">
+        <button class="quiet" id="try-repair">Try a repair <svg><use href="#right"/></svg></button>
         <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
         <button class="quiet" id="try-busy">Try busy times <svg><use href="#right"/></svg></button>
       </div>
@@ -66,6 +68,49 @@
       <button id="dismiss" class="quiet">Dismiss and continue</button>
     </div>
     <p id="busy-report" role="status" hidden></p>
+    <section id="repairs" hidden aria-label="Repair a weekly series">
+      <div class="card review">
+        <div class="flex">
+          <div>
+            <h2 id="repair-title" aria-live="polite"></h2>
+            <p id="repair-compare"></p>
+          </div>
+          <button id="edit-starts" aria-haspopup="dialog"><svg><use href="#edit"/></svg>Edit confirmed starts</button>
+        </div>
+        <div id="review-dates" role="group" aria-label="Inspect a week. Dates and starts in UTC."></div>
+        <div class="flex" id="shorter" hidden>
+          <p id="shorter-note" role="status"></p>
+          <button id="try-shorter"></button>
+        </div>
+      </div>
+      <div class="card impact">
+        <div class="flex">
+          <div aria-live="polite">
+            <p id="review-day"></p>
+            <h2 id="review-time"></h2>
+            <p id="review-reason"></p>
+          </div>
+          <div class="actions">
+            <button id="repair-add" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
+            <button id="repair-format" aria-label="Switch local time format"></button>
+          </div>
+        </div>
+        <table aria-label="Local impact for the selected meeting" id="local-impact">
+          <thead><tr><th scope="col">Location</th><th scope="col">Confirmed</th><th scope="col">Proposed</th></tr></thead>
+          <tbody id="impact-rows"></tbody>
+        </table>
+      </div>
+      <div class="card flex changes">
+        <div>
+          <h2 id="change-title"></h2>
+          <p>Update existing meetings manually. This text omits busy blocks and creates no calendar events.</p>
+        </div>
+        <div class="actions">
+          <button id="save-changes">Save .txt</button>
+          <button id="copy-changes" class="primary"><svg><use href="#copy"/></svg>Copy changes</button>
+        </div>
+      </div>
+    </section>
     <div id="single">
     <section class="board card" aria-label="Team availability">
       <div class="head">
@@ -136,6 +181,21 @@
       <button class="quiet" id="save">Save JSON</button>
     </footer>
   </main>
+  <dialog id="confirmed" aria-labelledby="confirmed-title">
+    <form id="confirmed-form">
+      <h2 id="confirmed-title">Confirmed starts · UTC</h2>
+      <p>Enter your current meeting times. We’ll keep every start that fits all shifts and avoids busy time.</p>
+      <div class="bar">
+        <select id="usual" aria-label="Common UTC start"></select>
+        <button type="button" id="set-all">Set all weeks</button>
+      </div>
+      <div id="originals"></div>
+      <div class="bar">
+        <button type="button" data-close>Cancel</button>
+        <button class="primary">Review changes</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="busy-panel" aria-labelledby="busy-title">
     <div class="bar">
       <h2 id="busy-title">Busy time</h2>
@@ -147,6 +207,7 @@
       <input type="file" id="calendar-file" accept=".ics,text/calendar" hidden>
       <div><b id="busy-window"></b><small>Read locally. Only busy times and the date range are kept.</small></div>
     </section>
+    <p id="repair-import" hidden>Exclude the series you’re repairing from your file. Imported meetings count as busy time.</p>
     <p id="import-result" role="status"></p>
     <p id="busy-source" hidden></p>
     <form id="block">
@@ -210,6 +271,7 @@
     <p><b>Block busy time.</b> Choose a location in Busy time, import a local .ics file or add a block, then apply. The calendar covers the displayed search window only. Import again when dates change. Rose stripes mark 15-minute cells with any busy time. A meeting that touches a busy interval without overlapping it is allowed.</p>
     <p><b>Compare suggestions.</b> After excluding busy starts, we minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
     <p><b>Compare a series.</b> Rotation distributes time outside shifts over the selected weeks. Avoid nights minimizes minutes outside shifts from midnight to 06:00 local. Weekly picks choose each meeting independently. Fixed UTC searches for one start across every week. Set your own UTC time with Pinned. Each calendar export contains one event per week.</p>
+    <p><b>Repair a series.</b> Edit confirmed starts in UTC. Each meeting stays on its UTC date. A clash with busy time or working hours triggers a search for the closest start inside all shifts. If needed, preview shorter meetings on affected dates only. Copy the changes and update those meetings in your calendar. Importing a new series could duplicate events.</p>
     <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Busy plans disable plan sharing. Save JSON includes all busy intervals. Copy times and event exports omit the blocks. No invitations are sent.</p>
   </dialog>
   <dialog id="manual" aria-label="Copy manually">
