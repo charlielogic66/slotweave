@@ -1,0 +1,2801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Slotweave · Find time together</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235743cd'/%3E%3Cpath d='M6 11H21Q26 11 26 16T21 21H6M26 6H11Q6 6 6 11T11 16H21' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <!--
+MIT License
+
+Copyright (c) 2026 charlielogic66
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<style>
+:root {
+  color-scheme: light;
+  font: 15px/1.45 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  --ink:#1f2340; --ink2:#606781; --edge:#dedfe9; --violet:#5440c6;
+  --tint:#f1efff; --mint:#aae8d8; --forest:#176950;
+  --off:repeating-linear-gradient(120deg,#f5f6fa 0 5px,#e8eaf3 5px 6px);
+  color:var(--ink); background:#f6f6fb;
+}
+* { box-sizing:border-box }
+body,h1,h2,p { margin:0 }
+[hidden] { display:none!important }
+svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8 }
+.symbols { position:absolute; width:0; height:0 }
+button, select, input, textarea {
+  color:inherit; background:white; border:1px solid var(--edge);
+  border-radius:9px; padding:9px 14px; font:inherit; font-size:.94rem; font-weight:550; min-width:0;
+}
+button, select { cursor:pointer }
+button { display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:background .15s }
+button:hover,select:hover { background:#f9f8ff; border-color:#b3aedb }
+button:disabled { opacity:.45; cursor:default }
+.quiet { background:none; border-color:transparent; color:var(--ink2) }
+.quiet:hover { border-color:transparent; background:var(--tint); color:var(--violet) }
+.primary { background:var(--violet); border-color:var(--violet); color:white }
+.primary:hover { background:#4231a2 }
+:focus-visible,.date:focus-within { outline:3px solid #8472ee; outline-offset:3px }
+.wrap { width:min(1150px,92%); margin-inline:auto }
+header { background:white; border-bottom:1px solid var(--edge) }
+header .bar { min-height:76px; gap:14px }
+.bar,.brand,.intro,.tools,.group,.date,.duration,.head,#legend,.bottom,.suggestions,#picks,.result,.actions,footer,.start,.hours,#week { display:flex; align-items:center }
+.brand { gap:10px; font-size:1.48rem; letter-spacing:-1.1px; margin-right:auto }
+.brand svg { width:35px; height:35px }
+#share span { margin-left:-4px }
+.intro { justify-content:space-between; gap:22px; margin:42px 0 26px }
+h1 { min-width:0; line-height:1.12 }
+#rename { max-width:100%; padding:3px 0; border:0; background:none; gap:15px; font-size:clamp(1.8rem,3vw,2.42rem); font-weight:670; letter-spacing:-.05em; text-align:left }
+#title { overflow-wrap:anywhere }
+#rename svg,.location svg { color:#7d839d }
+#rename:hover svg,.location:hover svg { color:var(--violet) }
+h2 { font-size:1.16rem; letter-spacing:-.025em; font-weight:650 }
+.tools { gap:12px; flex:none }
+.group,.duration { background:white; border:1px solid var(--edge); border-radius:10px; color:var(--ink) }
+.group button { border:0; padding:12px 9px }
+.date,.duration,.start { gap:9px; font-size:.93rem; font-weight:570 }
+.date { position:relative; padding:0 8px; justify-content:center; min-width:158px }
+.date input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.date input::-webkit-calendar-picker-indicator { width:100%; height:100%; position:absolute; inset:0; margin:0; padding:0; cursor:pointer }
+.duration { position:relative }
+.duration svg { position:absolute; left:13px; pointer-events:none }
+.duration select { padding:10px 6px 10px 37px; border:none; height:42px }
+.card { background:white; border-radius:18px; border:1px solid var(--edge); box-shadow:0 3px 6px #23265d05 }
+.board { padding:24px 28px 17px }
+.head { gap:22px; margin-bottom:31px }
+#legend { gap:20px; margin-left:auto; color:var(--ink2); font-size:.85rem }
+#legend span { display:flex; gap:7px; align-items:center }
+#legend span::before { content:''; width:13px; height:13px; background:var(--mint); border-radius:4px }
+#legend span+span::before { background:var(--off); border:1px solid var(--edge) }
+#format { font-size:.8rem; padding:5px 10px; border-radius:7px }
+.grid { display:grid; align-items:center; grid-template-columns:18% minmax(0,1fr) 21%; gap:2.7% }
+.axis { color:var(--ink2); font-size:.8rem; margin-bottom:6px; font-weight:550 }
+.axis span:last-child { text-align:right }
+.scale,#ticks { position:relative; height:24px }
+#ticks span,#marker { position:absolute; top:50%; transform:translate(-50%,-50%); white-space:nowrap }
+#marker { color:white; background:var(--violet); padding:4px 9px; border-radius:7px; font-weight:620; z-index:1; letter-spacing:.01em; font-size:.84rem }
+.row { min-height:90px; border-bottom:1px solid #eeedf4 }
+.location { padding:6px 0; border:0; text-align:left; justify-content:start; font-size:1.08rem; letter-spacing:-.025em; line-height:1.4; overflow-wrap:anywhere; width:100% }
+.location:hover { background:none; color:var(--violet) }
+.location svg { width:14px; height:14px }
+small { display:block; color:var(--ink2); letter-spacing:0; font-size:.83rem; font-weight:430; margin-top:3px; line-height:1.5 }
+.meeting { font-weight:630; text-align:right; font-size:1.08rem; line-height:1.28; letter-spacing:-.023em; padding-block:8px }
+.late small,.conflict #status,#remove,.error,#warning { color:#a43f16 }
+.track { height:40px; border-radius:7px; position:relative; background:var(--off); cursor:crosshair; touch-action:pan-y }
+.track::after { position:absolute; content:''; inset:0; border-radius:inherit; background:linear-gradient(to right,transparent calc(100% - 1px),#fff9 0) 0 0 / calc(100% / 24) 100%; box-shadow:inset 0 0 0 1px #2120600a }
+.shift { height:100%; position:absolute; background:var(--mint); border-radius:5px }
+.selection { z-index:1; position:absolute; top:-5px; bottom:-5px; border-radius:6px; border:2px solid var(--violet); background:#6547ef44; min-width:4px; box-shadow:0 0 0 2px white }
+.selection::before { content:''; position:absolute; top:-21px; bottom:-21px; left:50%; border-left:1px dashed #5440c68c }
+.selection.end { border-right-style:dotted }
+.bottom { justify-content:space-between; padding-top:16px; gap:5px }
+#add { color:var(--violet); margin-left:-9px; padding:9px 8px; font-size:.96rem }
+.start { color:var(--ink2); font-weight:450; font-size:.88rem }
+#at { color:var(--ink); padding:7px }
+.suggestions { margin:21px 0 26px; gap:18px; flex-wrap:wrap }
+.suggestions h2 { font-size:.94rem; font-weight:570; letter-spacing:-.01em }
+#picks { gap:10px }
+#picks button { border-radius:100px; padding:7px 14px; font-size:.88rem }
+#picks .selected { background:#ece8ff; color:#4633b6; border-color:#a89cf2 }
+#best { color:var(--violet); margin-left:auto; font-size:.88rem; padding:8px 0 }
+.result { padding:25px 28px; gap:24px; justify-content:space-between }
+#status { display:flex; align-items:center; gap:7px; font-size:.9rem; font-weight:650; color:var(--forest) }
+.result.conflict #status { color:#9f4417 }
+#range { font-size:clamp(1.3rem,2vw,1.85rem); letter-spacing:-.04em; margin:4px 0 0 }
+#detail,footer { color:var(--ink2); font-size:.88rem; font-weight:420 }
+.actions { gap:10px; flex:none }
+.actions button { padding:12px 17px }
+footer { margin:14px 0 32px; gap:8px }
+footer span { margin-right:auto }
+footer button { font-size:.85rem; padding:8px 6px }
+dialog { width:min(440px,94%); max-height:90dvh; color:var(--ink); border:none; border-radius:18px; padding:26px; box-shadow:0 22px 60px #20234526 }
+dialog::backdrop { background:#1a1a3866 }
+dialog .bar { justify-content:space-between }
+dialog .bar:last-child { margin-top:20px }
+dialog input,textarea { display:block; width:100%; margin-top:6px; font-size:1rem; font-weight:450 }
+dialog label,legend { display:block; font-weight:580; font-size:.9rem; margin:13px 0 0 }
+.hours { gap:12px }
+.hours label { flex:1; min-width:0 }
+fieldset { padding:0; margin:18px 0 0; border:none; min-width:0 }
+#week { gap:5px }
+#week label { flex:1; margin:6px 0 0; min-width:0; position:relative }
+#week input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer }
+#week span { display:block; padding:10px 0; border-radius:8px; text-align:center; background:#f5f6fa; font-size:.83rem }
+#week :checked + span { background:#e7e4ff; color:#3928a2 }
+#week :focus-visible + span { outline:2px solid var(--violet) }
+dialog p { font-size:.9rem; line-height:1.55; margin-top:15px; color:var(--ink2) }
+dialog b { color:var(--ink) }
+#toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); padding:12px 18px; color:white; background:var(--ink); border-radius:12px; width:max-content; max-width:92%; text-align:center }
+#warning { margin-top:18px; padding:14px; background:#fff3de; border-radius:10px }
+@media (max-width:940px) {
+  .board,.result { padding:20px }
+  .grid { grid-template-columns:20% minmax(0,1fr) 24% }
+  .row { min-height:82px }
+  .meeting,.location { font-size:1rem }
+  .suggestions { gap:10px }
+  .intro { flex-wrap:wrap }
+  #best { margin:0 }
+}
+@media (max-width:760px) {
+  header .bar { min-height:63px; gap:7px }
+  .brand { font-size:1.23rem; gap:7px }
+  .brand svg { width:30px; height:30px }
+  #share,#help { padding:8px }
+  .wide,.axis>span,.selection::before,.duration svg { display:none }
+  .intro { margin:24px 0 17px; gap:16px }
+  .tools { width:100%; justify-content:space-between; gap:5px }
+  .duration select { padding:6px 4px 6px 8px }
+  .group button { padding:12px 7px }
+  .date { min-width:0; gap:5px; padding:0 4px; font-size:.85rem }
+  .date svg { display:none }
+  .board,.result { border-radius:14px; padding:17px }
+  .head { gap:10px; flex-wrap:wrap; margin-bottom:17px }
+  .head h2 { font-size:1rem }
+  #format { margin-left:auto }
+  #legend { gap:9px; font-size:.76rem }
+  #legend span { gap:4px }
+  #legend span::before,#legend span+span::before { width:10px; height:10px }
+  .grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 6px }
+  .axis { margin-bottom:0 }
+  .scale,.track { grid-column:1/-1 }
+  .track { grid-row:2; height:29px; margin:6px 0 }
+  .row { padding:7px 0 12px }
+  .meeting,.location { font-size:.95rem; padding:6px 0 }
+  small { font-size:.78rem }
+  #marker { font-size:.76rem }
+  .bottom { padding-top:10px; flex-wrap:wrap }
+  #add,.start,#at { font-size:.83rem; gap:5px }
+  #at { padding:7px 3px }
+  .suggestions { margin:16px 0; gap:10px }
+  .suggestions h2 { width:100% }
+  #picks { flex-wrap:wrap; gap:7px }
+  #picks button { padding:8px 10px; font-size:.81rem }
+  #best { font-size:.83rem }
+  .result { flex-direction:column; align-items:stretch; gap:16px }
+  .actions button { padding:11px 4px; flex:1; font-size:.88rem }
+  footer { flex-wrap:wrap }
+  footer span { width:100% }
+}
+@media (max-width:460px) {
+  #legend { order:3; width:100%; margin:0; gap:16px }
+  #legend span { font-size:.8rem }
+  .head { gap:5px }
+}
+@media (max-width:360px) {
+  .group button { padding-inline:3px }
+  .start { width:100%; justify-content:space-between }
+  .tools { flex-wrap:wrap }
+}
+/* Keep date segments visible while editing with a keyboard. */
+.date input:focus-visible {
+  opacity:1; height:38px; top:50%; transform:translateY(-50%); padding:2px; outline:none;
+  font-size:.85rem; z-index:2; min-width:132px; left:50%; translate:-50% 0;
+}
+.date input:focus-visible::-webkit-calendar-picker-indicator {
+  position:static; width:16px; height:16px; margin:0;
+}
+#toast { pointer-events:none }
+
+/* Switch between the one-day timeline and a weekly plan. */
+.modebar,.modes,#length,#pin-setting,.flex,.strategy-note,.key { display:flex; align-items:center; gap:10px }
+.modebar,.flex,.strategy-note { justify-content:space-between }
+.modebar { margin:-3px 0 18px; flex-wrap:wrap }
+.modes { border-radius:12px; background:#e8e8f0; padding:4px; gap:3px }
+.modes button { color:#545975; border:0; padding:7px 15px; background:none; transition:none }
+.modes [aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 1px 4px #22254d1a }
+#length,#pin-setting,.flex p,.strategy-note,#recurring .key { color:var(--ink2); font-size:.9rem }
+#length select,#pin { padding:8px 10px; color:var(--ink) }
+#try,#more { color:var(--violet); flex:none; padding:8px }
+#try svg { width:16px }
+.strategies { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+.strategies button { padding:15px 16px; flex-direction:column; align-items:start; gap:4px; border-radius:14px; text-align:left }
+.strategies button[aria-pressed=true] { background:#efedff; color:#4836b2; border-color:#6852dc; box-shadow:inset 0 0 0 1px #6852dc }
+.strategies .name { font-size:1.02rem; font-weight:660; display:flex; justify-content:space-between; align-items:center; width:100% }
+.strategies strong { font-size:1.44rem; letter-spacing:-.04em; margin-right:6px }
+.strategies small { margin:0; font-size:.86rem }
+.strategies .value { font-size:.85rem; font-weight:480 }
+.strategy-note { margin:12px 0 18px; min-height:24px }
+#pin-setting { flex-shrink:0 }
+.workload { padding:22px 27px 16px }
+.flex p { margin:3px 0 0 }
+#bars { margin:15px 0 6px }
+.burden { display:grid; grid-template-columns:minmax(110px,17%) minmax(0,1fr) 25%; align-items:center; gap:20px; padding:7px 0; border-top:1px solid #eeedf4 }
+.burden button { font-size:.97rem }
+.burden .comparison { font-size:.92rem; text-align:right; font-weight:650 }
+.comparison span { margin-left:7px; font-size:.87rem; font-weight:430; color:var(--ink2) }
+.rail { position:relative; background:#f2f2f8; border-radius:3px; height:9px }
+.rail + .rail { margin-top:5px; height:5px }
+.rail span { display:block; height:100%; border-radius:inherit; background:#6653d2 }
+.rail + .rail span { background:#adb0c4 }
+.key { justify-content:center; gap:24px }
+.key span::before { content:''; display:inline-block; background:#6653d2; width:16px; height:8px; border-radius:2px; margin-right:7px }
+#baseline::before { background:#adb0c4 }
+.series-actions { margin:26px 0 14px }
+.calendar { overflow:hidden }
+.scroll { overflow:auto; max-height:min(660px,70vh) }
+.scroll:focus-visible { outline-offset:-3px }
+#occurrences { width:100%; text-align:left; border-collapse:separate; border-spacing:0; font-size:.91rem }
+#occurrences th,#occurrences td { padding:13px 21px; border-bottom:1px solid #eeedf4; min-width:170px; white-space:nowrap }
+#occurrences th { background:#fafafe; color:#545975; font-weight:600 }
+#occurrences th:first-child { position:sticky; left:0; border-right:1px solid #eeedf4; min-width:134px; color:var(--ink) }
+#occurrences thead th { position:sticky; top:0; z-index:1; white-space:normal; min-width:146px; overflow-wrap:anywhere }
+#occurrences thead th:first-child { z-index:2 }
+#occurrences td { font-weight:570 }
+#occurrences .out { background:#ffefd9; color:#7a3e12 }
+.out small { color:#82481c }
+#occurrences small { font-size:.79rem; margin:3px 0 0 }
+.table-note { padding:12px 22px }
+.table-note p { font-size:.82rem; margin:0 }
+#series-format { padding:5px 10px; font-size:.8rem }
+@media(max-width:1100px) {
+  .strategies { grid-template-columns:repeat(3,1fr) }
+}
+@media(max-width:920px) {
+  .strategies { grid-template-columns:repeat(2,1fr) }
+  .strategies button:last-child { grid-column:1/-1; flex-flow:row wrap; align-items:center; gap:5px 12px }
+  .strategies button:last-child .name { width:auto; gap:6px }
+  .strategies button { padding:12px 16px }
+  .burden { grid-template-columns:23% minmax(0,1fr) 28%; gap:12px }
+  .comparison span { display:block }
+  .series-actions { flex-wrap:wrap }
+}
+@media(max-width:620px) {
+  .modebar { margin:0 0 14px; gap:9px }
+  .modes button { font-size:.86rem; padding:6px 10px }
+  #length,#pin-setting { gap:5px; font-size:.83rem }
+  #length select,#pin { font-size:.85rem; padding:6px 3px }
+  #try,#more { font-size:.82rem; padding:7px 0; gap:3px }
+  .strategies { gap:8px }
+  .strategies button { padding:12px; gap:2px }
+  .strategies strong { font-size:1.18rem }
+  .strategies .name { font-size:.92rem }
+  .strategies small,.strategies .value,.flex p,.strategy-note,#recurring .key { font-size:.8rem }
+  .strategy-note { flex-wrap:wrap; margin:10px 0 13px }
+  .workload { padding:15px }
+  .flex h2 { font-size:1rem }
+  .workload .flex { flex-wrap:wrap; gap:3px }
+  .burden { grid-template-columns:minmax(0,1fr) auto; gap:7px 15px; padding:10px 0 }
+  .burden button { padding:0; font-size:.93rem }
+  .burden .comparison { font-size:.85rem; grid-row:1; grid-column:2 }
+  .comparison span { font-size:.78rem }
+  .burden .rails { grid-column:1/-1 }
+  .rail { height:6px }
+  .rail + .rail { margin-top:3px; height:4px }
+  .key { gap:15px; margin-top:12px }
+  .series-actions { margin:18px 0 14px }
+  .series-actions .actions { width:100% }
+  #occurrences th,#occurrences td { padding:12px 13px; min-width:136px; font-size:.85rem }
+  #occurrences th:first-child { min-width:98px; width:98px }
+  #occurrences thead th { min-width:128px }
+  #occurrences small { font-size:.77rem }
+  .table-note { padding:10px 14px }
+}
+
+#night-alert { margin-top:14px; border-left:3px solid #c17b27; padding:9px 14px; background:#fff3de; font-size:.89rem; color:#7a3e12; overflow-wrap:anywhere }
+.swipe { display:none }
+@media(max-width:760px) { .swipe { display:inline } }
+
+/* Busy intervals are hard constraints. Use a second stripe direction so the
+   blocks remain visible against both working hours and the off-hours grid. */
+:root {
+  --busy:repeating-linear-gradient(45deg,#ffa7b4 0 4px,#de586f 4px 6px);
+  --rose:#a22543;
+}
+#demos { display:flex; gap:8px; margin-left:auto }
+#try-busy { color:var(--violet); padding:8px }
+#try-busy svg { width:16px }
+#busy { padding:9px 12px }
+#busy-count { color:var(--ink2); font-weight:450; padding-left:10px; border-left:1px solid var(--edge); font-size:.86rem }
+#busy-report { color:var(--ink2); margin:-3px 0 15px; font-size:.92rem }
+#busy-report b,#unavailable,.blocked .value,.meeting.blocked small,.result.blocked #status { color:var(--rose) }
+#legend #busy-key::before,.shift.busy { background:var(--busy); border:0 }
+.selection.blocked { background:#b62d4822; border-color:var(--rose) }
+#share:disabled { opacity:1; color:var(--ink2); background:white }
+#coverage,#unavailable { padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:.9rem; overflow-wrap:anywhere }
+#coverage { display:flex; align-items:center; gap:8px; background:#fff3de; color:#7a3e12 }
+#coverage p { flex:1 }
+#coverage button { padding:8px; font-size:.87rem }
+#unavailable { background:#ffebef }
+#unavailable:not([hidden]) + .workload .burden { display:flex; justify-content:space-between }
+#unavailable:not([hidden]) + .workload .comparison { flex:none }
+.strategies .blocked { justify-content:flex-start }
+.strategies .blocked .value { font-size:1rem; line-height:2; font-weight:600 }
+#status { overflow-wrap:anywhere }
+
+#busy-panel { width:min(550px,94%); padding-bottom:0 }
+#busy-panel h3 { font-size:.95rem; margin:0; font-weight:620 }
+#busy-panel .bar { gap:10px }
+#busy-panel select { padding:8px; font-weight:500 }
+#busy-person { width:100%; margin-top:5px }
+.import-box { display:flex; gap:15px; align-items:center; padding:14px; margin-top:16px; border-radius:12px; background:var(--tint) }
+.import-box button,#block button { color:var(--violet); white-space:nowrap; font-size:.9rem; padding:9px 12px }
+.import-box b { font-size:.82rem; font-weight:600 }
+#busy-panel p { margin-top:10px; font-size:.86rem; overflow-wrap:anywhere }
+#busy-panel p:empty { display:none }
+#busy-zone { max-width:60%; font-size:.85rem }
+#block { margin-block:16px; padding-bottom:16px; border-bottom:1px solid var(--edge) }
+#block .bar:last-child { margin-top:12px }
+#block input { padding:8px; font-size:.92rem }
+#block .hours label { margin-top:8px }
+#busy-feedback { color:var(--forest) }
+#busy-error,#import-result.error { color:var(--rose) }
+#import-result.caution,#repair-import { color:#7a3e12; background:#fff3de; padding:8px 10px; border-radius:7px }
+#busy-total { margin-block:10px }
+#clear-blocks { font-size:.85rem; color:var(--rose); padding:8px }
+#blocks { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto }
+#blocks li { font-size:.91rem; display:flex; align-items:center; gap:10px; justify-content:space-between; border-top:1px solid #eeedf4 }
+#blocks li::before { content:''; flex:none; width:10px; height:16px; border-radius:3px; background:var(--busy) }
+#blocks button { padding:8px; margin-left:auto }
+#blocks button:focus-visible { outline-offset:-3px }
+#pages { padding:6px 0 }
+#pages button { padding:6px; font-size:.84rem }
+#busy-panel .busy-actions { background:white; position:sticky; bottom:0; padding:16px 0 22px; margin-top:10px; border-top:1px solid var(--edge) }
+@media (max-width:900px) {
+  #demos { order:1; width:100% }
+  #demos button { padding:5px 6px }
+}
+@media (max-width:620px) {
+  #busy { font-size:.85rem; padding:7px 9px; gap:5px }
+  #busy-count { padding-left:6px; font-size:.8rem }
+  #demos { gap:0; justify-content:space-between }
+  #demos button { padding:5px 0; font-size:.82rem; gap:4px }
+  #busy-report { font-size:.83rem; margin-bottom:10px }
+  #coverage { flex-wrap:wrap }
+  #coverage p { flex-basis:100% }
+  #busy-panel { padding:16px 16px 0 }
+  #block .hours { display:block }
+  .import-box { flex-wrap:wrap; gap:7px; padding:12px }
+  #busy-panel .busy-actions { padding-block:10px 16px }
+  #block .bar:last-child small { font-size:.75rem }
+  #blocks li { font-size:.84rem }
+}
+@media (max-width:470px) {
+  .modes { width:100% }
+  .modes button { flex:1; padding-inline:4px }
+  #demos { justify-content:space-evenly; margin:0 }
+  #length[hidden] + #busy { width:100% }
+  #busy-count { font-size:.78rem }
+}
+@media (max-width:375px) {
+  #block .bar:last-child { flex-wrap:wrap }
+}
+
+/* Keep the proposed changes and the original schedule together. */
+#try-repair { color:var(--violet); padding:8px }
+#try-repair svg { width:16px }
+#demos { flex-wrap:wrap }
+#repairs { display:grid; grid-template-columns:minmax(0,1fr); gap:15px }
+#repairs .card { padding:20px 25px }
+#repairs .flex { flex-wrap:wrap }
+#repair-title,#review-time { font-size:1.55rem; letter-spacing:-.04em }
+#edit-starts { font-size:.88rem }
+#review-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(154px,1fr)); gap:10px; margin-top:17px }
+#review-dates button {
+  padding:11px 16px; background:#f8f9fc; color:var(--ink2); font-size:.89rem;
+  flex-direction:column; align-items:flex-start; gap:2px; border-radius:12px;
+}
+#review-dates button:hover { background:var(--tint) }
+#review-dates strong { color:var(--ink); font-size:1.31rem; letter-spacing:-.025em }
+#review-dates small { display:flex; align-items:center; gap:5px; color:var(--forest); font-weight:590; margin:0 }
+#review-dates svg { width:15px; height:15px }
+#review-dates .moved { border-color:#a99be8; background:#f1efff }
+#review-dates .moved small { color:var(--violet) }
+#review-dates .unresolved { border-color:#ea9fb0; background:#fff4f4 }
+#review-dates .unresolved small { color:var(--rose) }
+#review-dates [aria-pressed=true],#review-dates [aria-pressed=true]:hover {
+  color:white; background:var(--violet); border-color:var(--violet);
+}
+#review-dates [aria-pressed=true].unresolved { background:var(--rose); border-color:var(--rose) }
+#review-dates [aria-pressed=true] :is(strong,small) { color:inherit }
+#shorter { margin-top:14px; background:#fff3de; border-radius:10px; padding:10px 15px }
+#shorter-note { color:#7a3e12; margin:0 }
+#shorter button { color:#7a3e12; font-size:.86rem; border-color:#dcbd96 }
+#repairs .impact { padding-bottom:9px }
+#review-day { color:var(--ink); font-weight:590; margin-top:0 }
+#review-time { line-height:1.45; margin-top:2px }
+#review-time strong { color:var(--violet) }
+#review-time :is(.kept,.delta,.no-fit) {
+  display:inline-block; color:var(--violet); background:var(--tint); border-radius:20px; padding:4px 11px;
+  font-size:.85rem; letter-spacing:normal; vertical-align:middle; margin-left:12px; font-weight:580;
+}
+#review-time .kept { color:var(--forest); background:#dff9ef }
+#review-time .no-fit { color:var(--rose); background:#ffebef }
+#review-reason { overflow-wrap:anywhere }
+#repair-add { color:var(--violet); padding:6px }
+#repair-format { padding:5px 10px; font-size:.8rem }
+#local-impact { width:100%; table-layout:fixed; border-collapse:collapse; margin-top:14px; text-align:left }
+#local-impact thead { font-size:.86rem; color:var(--ink2) }
+#local-impact th,#local-impact td { padding:8px 10px; font-weight:550; overflow-wrap:anywhere }
+#local-impact th:first-child { padding-left:0; width:28% }
+#local-impact tbody tr { border-top:1px solid #eeedf4 }
+#local-impact .location { font-size:1rem; padding:0 }
+#local-impact b { font-weight:610 }
+#local-impact small { margin:0 }
+#local-impact .clash,#local-impact .no-fit { color:var(--rose) }
+#local-impact .proposed { color:var(--forest) }
+#repairs .changes { padding-block:17px }
+.changes .actions { margin-left:auto }
+#confirmed select { padding:6px 9px; font-size:.9rem }
+#confirmed-form > .bar { margin-top:18px; gap:6px }
+#originals { margin-top:15px; max-height:48dvh; overflow:auto }
+#originals label { margin:0; padding:7px 5px; border-top:1px solid #eeedf4 }
+@media(max-width:1180px) {
+  #demos { width:100%; margin-left:0; order:1 }
+  #review-dates { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:800px) {
+  #repairs { gap:12px }
+  #repairs .card { padding:16px }
+  #review-dates { gap:7px; margin-top:12px }
+  #review-dates button { padding:9px 10px }
+  #review-dates strong { font-size:1.1rem }
+  #review-dates small { font-size:.77rem; gap:4px }
+  #repairs .impact { padding-bottom:7px }
+  #local-impact { font-size:.9rem }
+  #local-impact th,#local-impact td { padding:10px 5px }
+  #local-impact .location { font-size:.92rem; gap:4px }
+  #review-time,#repair-title { font-size:1.35rem }
+}
+@media(max-width:620px) {
+  .modes { width:100% }
+  .modes button { flex:1; padding-inline:3px }
+  #length[hidden] + #busy { width:100% }
+  #demos button { font-size:.8rem; padding:7px 0; gap:0 }
+  #demos { justify-content:space-between }
+  #repairs .flex { gap:6px }
+  #edit-starts,#repair-add { padding:6px 0; font-size:.84rem }
+  #edit-starts { border-color:transparent; color:var(--violet) }
+  #edit-starts svg,#repair-add svg { width:15px }
+  #repairs .actions { width:100%; justify-content:space-between }
+  #repairs .impact button { flex:none }
+  #review-dates { margin-top:7px }
+  #review-dates button { font-size:.79rem; padding:8px; letter-spacing:-.015em }
+  #review-dates svg { width:13px; height:13px }
+  #review-time :is(.kept,.delta,.no-fit) { margin:0 0 0 5px; font-size:.76rem; padding:3px 8px }
+  #shorter { padding:10px }
+  #local-impact { margin-top:4px }
+  #local-impact thead { font-size:.78rem }
+  #local-impact th,#local-impact td { padding:8px 4px; font-size:.83rem }
+  #local-impact th:first-child { width:29% }
+  #local-impact td:last-child { padding-right:0 }
+  #local-impact .location { display:block; font-size:.87rem }
+  #local-impact .location svg { vertical-align:middle; margin-left:4px; width:12px }
+  #local-impact small { font-size:.74rem; line-height:1.35; margin-top:3px }
+  #repairs .changes .actions { margin-top:9px }
+}
+@media(max-width:410px) {
+  .modes button { font-size:.79rem }
+  #demos button svg { display:none }
+  #demos button { font-size:.79rem }
+  #review-dates button { font-size:.74rem; padding:7px 6px }
+  #review-dates small { font-size:.73rem }
+  #review-dates { gap:5px }
+  #repairs .card { padding:14px }
+  #review-time { font-size:1.22rem }
+  #local-impact th,#local-impact td { font-size:.78rem; padding-inline:2px }
+  #local-impact .location { font-size:.8rem }
+  #confirmed { padding:17px }
+}
+@media(max-width:360px) {
+  #length { gap:4px }
+  #length select { padding-inline:2px }
+  #busy { padding-inline:6px }
+  #busy svg { display:none }
+  #review-dates { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #review-dates button { padding:8px 12px }
+  #review-time :is(.kept,.delta,.no-fit) { display:table; margin:5px 0 }
+}
+
+</style>
+  
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1 1-5Zm10-10 4 4"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-3 6-3 4-2-2"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5v-1q0-1-2-1H5Q3 3 3 5v9q0 2 2 2h1"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-6 1 5-5a4 4 0 0 1 6 6l-3 3m-2 0-5 5a4 4 0 0 1-6-6l3-3"/></symbol>
+    <symbol id="dial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="busy-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-7 8h6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <strong class="brand"><svg viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#5440c6" stroke="none"/>
+      <g stroke-width="3.6"><path stroke="#abf7dc" d="M9 28h16a5 5 0 0 0 0-10H14"/>
+      <path stroke="white" d="M31 10H15a5 5 0 0 0 0 10h11"/></g></svg>Slotweave</strong>
+    <button id="help" class="quiet">Guide</button>
+    <button id="share"><svg><use href="#link"/></svg>Share<span class="wide"> plan</span></button>
+  </div></header>
+  <main class="wrap">
+    <noscript>This planner needs JavaScript. You can also run the JSON command-line planner with Node.js.</noscript>
+    <p id="warning" role="alert" hidden></p>
+    <section class="intro" aria-label="Meeting setup">
+      <h1><button id="rename"><span id="title"></span><svg><use href="#edit"/></svg></button></h1>
+      <div class="tools">
+        <div class="group">
+          <button id="prev" aria-label="Previous day"><svg><use href="#left"/></svg></button>
+          <label class="date"><svg><use href="#cal"/></svg><span id="day"></span>
+            <input type="date" id="date" aria-label="Meeting date in UTC" required>
+          </label>
+          <button id="next" aria-label="Next day"><svg><use href="#right"/></svg></button>
+        </div>
+        <label class="duration"><svg><use href="#dial"/></svg><select id="duration" aria-label="Duration"></select></label>
+      </div>
+    </section>
+    <div class="modebar">
+      <div class="modes" role="group" aria-label="Planning mode">
+        <button id="once" aria-pressed="true" aria-controls="single">One meeting</button>
+        <button id="weekly" aria-pressed="false" aria-controls="recurring">Weekly series</button>
+        <button id="repair-mode" aria-pressed="false" aria-controls="repairs">Repair series</button>
+      </div>
+      <div id="demos">
+        <button class="quiet" id="try-repair">Try a repair <svg><use href="#right"/></svg></button>
+        <button class="quiet" id="try">Try a rotation <svg><use href="#right"/></svg></button>
+        <button class="quiet" id="try-busy">Try busy times <svg><use href="#right"/></svg></button>
+      </div>
+      <label id="length" hidden>Repeat for <select id="weeks" aria-label="Number of weeks"></select></label>
+      <button id="busy" aria-haspopup="dialog"><svg><use href="#busy-icon"/></svg>Busy time<span id="busy-count">Import .ics</span></button>
+    </div>
+    <div id="coverage" hidden>
+      <p role="alert" id="coverage-message"></p>
+      <button id="reimport">Import .ics</button>
+      <button id="dismiss" class="quiet">Dismiss and continue</button>
+    </div>
+    <p id="busy-report" role="status" hidden></p>
+    <section id="repairs" hidden aria-label="Repair a weekly series">
+      <div class="card review">
+        <div class="flex">
+          <div>
+            <h2 id="repair-title" aria-live="polite"></h2>
+            <p id="repair-compare"></p>
+          </div>
+          <button id="edit-starts" aria-haspopup="dialog"><svg><use href="#edit"/></svg>Edit confirmed starts</button>
+        </div>
+        <div id="review-dates" role="group" aria-label="Inspect a week. Dates and starts in UTC."></div>
+        <div class="flex" id="shorter" hidden>
+          <p id="shorter-note" role="status"></p>
+          <button id="try-shorter"></button>
+        </div>
+      </div>
+      <div class="card impact">
+        <div class="flex">
+          <div aria-live="polite">
+            <p id="review-day"></p>
+            <h2 id="review-time"></h2>
+            <p id="review-reason"></p>
+          </div>
+          <div class="actions">
+            <button id="repair-add" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
+            <button id="repair-format" aria-label="Switch local time format"></button>
+          </div>
+        </div>
+        <table aria-label="Local impact for the selected meeting" id="local-impact">
+          <thead><tr><th scope="col">Location</th><th scope="col">Confirmed</th><th scope="col">Proposed</th></tr></thead>
+          <tbody id="impact-rows"></tbody>
+        </table>
+      </div>
+      <div class="card flex changes">
+        <div>
+          <h2 id="change-title"></h2>
+          <p>Update existing meetings manually. This text omits busy blocks and creates no calendar events.</p>
+        </div>
+        <div class="actions">
+          <button id="save-changes">Save .txt</button>
+          <button id="copy-changes" class="primary"><svg><use href="#copy"/></svg>Copy changes</button>
+        </div>
+      </div>
+    </section>
+    <div id="single">
+    <section class="board card" aria-label="Team availability">
+      <div class="head">
+        <h2>Working hours</h2>
+        <div id="legend"><span>Available</span><span>Off hours</span><span id="busy-key" hidden>Busy</span></div>
+        <button id="format" aria-label="Switch time format"></button>
+      </div>
+      <div class="grid axis"><span>Location</span><div class="scale"><div id="ticks"></div><strong id="marker"></strong></div><span>Local meeting time</span></div>
+      <div id="rows"></div>
+      <div class="bottom">
+        <button class="quiet" id="add"><svg><use href="#plus"/></svg>Add location</button>
+        <label class="start">Start in UTC <select id="at"></select></label>
+      </div>
+    </section>
+    <section class="suggestions" aria-label="Time suggestions">
+      <h2 id="suggest">Suggested starts</h2><div id="picks"></div>
+      <button class="quiet" id="best">Find next day with overlap <svg><use href="#right"/></svg></button>
+    </section>
+    <section class="card result" aria-label="Selected time">
+      <div class="summary" aria-live="polite">
+        <p id="status"></p>
+        <h2 id="range"></h2>
+        <p id="detail"></p>
+      </div>
+      <div class="actions">
+        <button id="times"><svg><use href="#copy"/></svg>Copy times</button>
+        <button id="ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
+      </div>
+    </section>
+    </div>
+    <section id="recurring" aria-label="Weekly series" hidden>
+      <div class="strategies" id="strategies" role="group" aria-label="Compare schedules"></div>
+      <div class="strategy-note">
+        <p id="explain"></p>
+        <label id="pin-setting" hidden>UTC start <select id="pin"></select></label>
+      </div>
+      <div id="unavailable" role="alert" hidden></div>
+      <div class="card workload">
+        <div class="flex">
+          <div><h2 id="workload-title">Time outside working hours</h2><p id="outcome" aria-live="polite"></p></div>
+          <button id="more" class="quiet"><svg><use href="#plus"/></svg>Add location</button>
+        </div>
+        <div id="bars"></div>
+        <div class="key" id="chart-key"><span id="key-mode"></span><span id="baseline">Weekly picks</span></div>
+      </div>
+      <p id="night-alert" hidden></p>
+      <div class="flex series-actions" id="series-actions">
+        <div><h2 id="dates"></h2><p id="summary"></p></div>
+        <div class="actions">
+          <button id="series-copy"><svg><use href="#copy"/></svg>Copy series</button>
+          <button id="series-ics" class="primary"><svg><use href="#cal"/></svg>Export .ics</button>
+        </div>
+      </div>
+      <div class="card calendar" id="weekly-table">
+        <div class="scroll" tabindex="0" role="region" aria-label="Weekly local times. Scroll to compare more locations.">
+          <table id="occurrences" aria-label="Meeting times by date and location"></table>
+        </div>
+        <div class="flex table-note">
+          <p>Amber cells include time outside a shift. Check each local date and hour before sharing.<span class="swipe"> Scroll sideways for more locations.</span></p>
+          <button id="series-format" aria-label="Switch local time format">24h</button>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <span id="privacy">Plans stay in this tab until you save or share.</span>
+      <button class="quiet" id="open">Open JSON</button>
+      <input type="file" accept=".json,application/json" hidden id="file">
+      <button class="quiet" id="save">Save JSON</button>
+    </footer>
+  </main>
+  <dialog id="confirmed" aria-labelledby="confirmed-title">
+    <form id="confirmed-form">
+      <h2 id="confirmed-title">Confirmed starts · UTC</h2>
+      <p>Enter your current meeting times. We’ll keep every start that fits all shifts and avoids busy time.</p>
+      <div class="bar">
+        <select id="usual" aria-label="Common UTC start"></select>
+        <button type="button" id="set-all">Set all weeks</button>
+      </div>
+      <div id="originals"></div>
+      <div class="bar">
+        <button type="button" data-close>Cancel</button>
+        <button class="primary">Review changes</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="busy-panel" aria-labelledby="busy-title">
+    <div class="bar">
+      <h2 id="busy-title">Busy time</h2>
+      <button class="quiet" data-close aria-label="Close without applying"><svg><use href="#close"/></svg></button>
+    </div>
+    <label>Location or name<select id="busy-person"></select></label>
+    <section class="import-box" aria-label="Calendar import">
+      <button id="import" aria-describedby="busy-window"><svg><use href="#busy-icon"/></svg>Import .ics</button>
+      <input type="file" id="calendar-file" accept=".ics,text/calendar" hidden>
+      <div><b id="busy-window"></b><small>Read locally. Only busy times and the date range are kept.</small></div>
+    </section>
+    <p id="repair-import" hidden>Exclude the series you’re repairing from your file. Imported meetings count as busy time.</p>
+    <p id="import-result" role="status"></p>
+    <p id="busy-source" hidden></p>
+    <form id="block">
+      <div class="bar">
+        <h3>Add a block</h3>
+        <select id="busy-zone" aria-label="Time zone for the form and list"></select>
+      </div>
+      <div class="hours">
+        <label>From<input type="datetime-local" id="block-start" required></label>
+        <label>Until<input type="datetime-local" id="block-end" required></label>
+      </div>
+      <div class="bar">
+        <small>Overlapping or adjacent blocks merge.</small>
+        <button><svg><use href="#plus"/></svg>Add block</button>
+      </div>
+    </form>
+    <p role="alert" class="error" id="busy-error"></p>
+    <p role="status" id="busy-feedback"></p>
+    <div class="bar">
+      <h3 id="busy-total"></h3>
+      <button class="quiet" id="clear-blocks">Clear for location</button>
+    </div>
+    <ul id="blocks" aria-labelledby="busy-total"></ul>
+    <div class="bar" id="pages" hidden>
+      <button id="previous-blocks">Previous</button>
+      <small id="page-info"></small>
+      <button id="next-blocks">Next</button>
+    </div>
+    <div class="bar busy-actions">
+      <button class="quiet" data-close>Cancel</button>
+      <button class="primary" id="apply-busy">Apply changes</button>
+    </div>
+  </dialog>
+  <dialog id="person" aria-labelledby="person-title">
+    <form id="schedule">
+      <div class="bar"><h2 id="person-title">Add location</h2><button class="quiet" type="button" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+      <label>Time zone<input id="zone" required maxlength="100" list="zones" placeholder="Asia/Tokyo" spellcheck="false" autocomplete="off"></label>
+      <datalist id="zones"></datalist>
+      <label>Location or name<input id="name" required maxlength="35" placeholder="Tokyo"></label>
+      <div class="hours">
+        <label>Work starts<input type="time" id="start" step="900" required></label>
+        <label>Work ends<input type="time" id="end" step="900" required></label>
+      </div>
+      <fieldset><legend>Shift starts on</legend><div id="week"></div></fieldset>
+      <p>Use local times in 15-minute steps. An earlier end means an overnight shift.</p>
+      <p id="person-busy" hidden>Busy times stay fixed in UTC if you change the zone. Removing this location deletes its blocks.</p>
+      <p class="error" role="alert" id="issue"></p>
+      <div class="bar"><button id="remove" type="button" class="quiet">Remove</button><button class="primary">Save location</button></div>
+    </form>
+  </dialog>
+  <dialog id="name-dialog" aria-label="Rename meeting">
+    <form id="naming">
+      <label>Meeting name<input id="meeting" required maxlength="100"></label>
+      <div class="bar"><button class="quiet" type="button" data-close>Cancel</button><button class="primary">Save name</button></div>
+    </form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="bar"><h2 id="guide-title">Planning a meeting</h2><button class="quiet" data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p><b>Start with your team.</b> Edit a location to set its time zone, local shift and working days. Use city time zones to account for daylight saving.</p>
+    <p><b>Try a time.</b> Each row spans one UTC day. Click a strip or use the arrow keys for 15-minute steps. A meeting can end the next day. Local dates and offset changes appear on the right.</p>
+    <p><b>Block busy time.</b> Choose a location in Busy time, import a local .ics file or add a block, then apply. The calendar covers the displayed search window only. Import again when dates change. Rose stripes mark 15-minute cells with any busy time. A meeting that touches a busy interval without overlapping it is allowed.</p>
+    <p><b>Compare suggestions.</b> After excluding busy starts, we minimize affected locations first, then total minutes outside shifts, then distance from shift centers. Ties go to earlier UTC starts. Changing the date, duration or team selects the best start again.</p>
+    <p><b>Compare a series.</b> Rotation distributes time outside shifts over the selected weeks. Avoid nights minimizes minutes outside shifts from midnight to 06:00 local. Weekly picks choose each meeting independently. Fixed UTC searches for one start across every week. Set your own UTC time with Pinned. Each calendar export contains one event per week.</p>
+    <p><b>Repair a series.</b> Edit confirmed starts in UTC. Each meeting stays on its UTC date. A clash with busy time or working hours triggers a search for the closest start inside all shifts. If needed, preview shorter meetings on affected dates only. Copy the changes and update those meetings in your calendar. Importing a new series could duplicate events.</p>
+    <p><b>Share carefully.</b> Plans contain names, zones and schedules in plain text. Links store this information after the #. Anyone with the link can read it. Busy plans disable plan sharing. Save JSON includes all busy intervals. Copy times and event exports omit the blocks. No invitations are sent.</p>
+  </dialog>
+  <dialog id="manual" aria-label="Copy manually">
+    <label>Copy this text<textarea id="buffer" rows="8" readonly></textarea></label>
+    <div class="bar"><button data-close>Done</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+<script>
+(function () {
+'use strict';
+// core/clock.mjs
+// Each board is a fixed UTC day. Look up the local wall clock for each instant,
+// including the parts of the day on opposite sides of a daylight-saving change.
+const STEP = 15
+const MINUTE = 60_000
+const DAY = 1_440
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const formatters = new Map()
+const weekdays = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short'
+})
+
+function utcDay(date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Choose a valid date.')
+  const t = Date.parse(date + 'T00:00:00Z')
+  if (!Number.isFinite(t) || new Date(t).toISOString().slice(0,10) !== date) throw Error('Choose a valid date.')
+  return t
+}
+function isoDay(t) { return new Date(t).toISOString().slice(0, 10) }
+function readable(t) { return weekdays.format(t) }
+function parseTime(value) {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw Error('Use HH:MM in 24-hour time.')
+  const minutes = Number(value.slice(0,2))*60 + Number(value.slice(3))
+  if (minutes % STEP) throw Error('Use 15-minute increments.')
+  return minutes
+}
+const pad = n => String(n).padStart(2,'0')
+function time(n, ampm = false) {
+  const h = Math.floor(n / 60) % 24
+  return (ampm ? (h % 12 || 12) : pad(h)) + ':' + pad(n%60) + (ampm ? (h < 12 ? ' AM' : ' PM') : '')
+}
+function offset(n) {
+  if (!n) return 'UTC'
+  return 'UTC' + (n < 0 ? '−' : '+') + Math.floor(Math.abs(n)/60) +
+    (n % 60 ? ':' + pad(Math.abs(n)%60) : '')
+}
+function local(t, zone) {
+  let f = formatters.get(zone)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    formatters.set(zone, f)
+  }
+  const values = {}
+  for (const part of f.formatToParts(t)) if (part.type !== 'literal') values[part.type] = Number(part.value)
+  const { year, month, day, hour, minute } = values
+  const midnight = Date.UTC(year, month-1, day)
+  const wall = hour*60 + minute
+  return { wall, midnight, weekday: new Date(midnight).getUTCDay(), offset: midnight/MINUTE + wall - Math.floor(t/MINUTE) }
+}
+;
+// core/plan.mjs
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180]
+const MAX_PEOPLE = 12
+const MAX_BUSY = 10000
+const MAX_PLAN_BYTES = 16 * 1024 * 1024
+const FIRST = '2000-01-01'
+const LAST = '2099-12-31'
+
+// Require a known instant even when local clocks repeat. Check the date
+// separately because Date.parse can carry 31 April into the following month.
+function busyInstant(value, field) {
+  const syntax = /^(\d{4}-\d\d-\d\d)T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
+  const match = typeof value === 'string' && syntax.exec(value)
+  if (!match) throw Error(field + ' needs a date and time with Z or an offset, e.g. 2026-06-03T13:00Z.')
+  try { utcDay(match[1]) } catch { throw Error(field + ' has an invalid date.') }
+  const date = new Date(value)
+  const year = date.getUTCFullYear()
+  if (!Number.isFinite(year) || year < 1 || year > 9999 || value.startsWith('0000'))
+    throw Error(field + ' must have a year from 0001 through 9999.')
+  return date.toISOString()
+}
+
+function busyInterval(block, name) {
+  const start = busyInstant(block?.start, name + ' start')
+  const end = busyInstant(block?.end, name + ' end')
+  if (end <= start) throw Error(name + ' must end after it starts.')
+  return {start,end}
+}
+
+// Canonical UTC strings sort chronologically. Keep just the union of the
+// intervals, discarding any other data supplied alongside the endpoints.
+function normalizeBusy(busy = []) {
+  if (!Array.isArray(busy) || busy.length > MAX_BUSY)
+    throw Error('Use an array of up to ' + MAX_BUSY + ' busy blocks per location.')
+  const sorted = Array.from(busy, (block,i) => busyInterval(block,'Busy block ' + (i+1)))
+  sorted.sort((a,b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0)
+  const merged = []
+  for (const block of sorted) {
+    const last = merged.at(-1)
+    if (!last || block.start > last.end) merged.push(block)
+    else if (block.end > last.end) last.end = block.end
+  }
+  return merged
+}
+
+// For a checked plan, include every possible start and the full duration of
+// the last meeting, even when a 23:45 UTC start runs into the next day.
+function busyRange(plan, weeks = 1) {
+  const startMs = utcDay(plan.date)
+  const endMs = startMs + ((weeks-1)*7*DAY + DAY - STEP + plan.duration)*MINUTE
+  return {startMs,endMs}
+}
+
+function check(input) {
+  if (!input || typeof input !== 'object') throw Error('Expected a plan.')
+  if (input.busy !== undefined || input.calendarRange !== undefined)
+    throw Error('Add busy blocks and calendar ranges to individual locations in people.')
+  const {title, date, duration, people, at} = input
+  utcDay(date)
+  if (date < FIRST || date > LAST) throw Error('Pick a year from 2000 through 2099.')
+  const valid = v => typeof v === 'string' && v.trim() && !/[\u0000-\u001f\u007f]/.test(v)
+  if (!valid(title) || title.length > 100) throw Error('Enter a meeting name of 1–100 characters.')
+  if (!DURATIONS.includes(duration)) throw Error('Choose a supported duration.')
+  if (at !== undefined) parseTime(at)
+  if (!Array.isArray(people) || !people.length || people.length > MAX_PEOPLE) throw Error('Add 1–12 locations.')
+  const seen = new Set()
+  const rows = people.map(p => {
+    if (!p || !valid(p.label) || p.label.length > 35) throw Error('Each label must be 1–35 characters.')
+    const key = p.label.trim().toLowerCase()
+    if (seen.has(key)) throw Error('Labels must be unique.')
+    seen.add(key)
+    if (!valid(p.zone) || p.zone.length > 100 || !/^[a-z]/i.test(p.zone)) throw Error('Choose a time zone.')
+    try { local(utcDay(date), p.zone) } catch { throw Error('Time zone unavailable on this device: ' + p.zone) }
+    if (parseTime(p.start) === parseTime(p.end)) throw Error('Work start and end must differ.')
+    if (!Array.isArray(p.days) || !p.days.length || !p.days.every(d=>Number.isInteger(d)&&d>=0&&d<=6))
+      throw Error('Pick at least one working day.')
+    const row = {label:p.label.trim(), zone:p.zone, start:p.start, end:p.end, days:[...new Set(p.days)].sort()}
+    if (p.busy !== undefined) row.busy = normalizeBusy(p.busy)
+    if (p.calendarRange !== undefined) row.calendarRange = busyInterval(p.calendarRange,'Calendar range')
+    return row
+  })
+  return {title:title.trim(), date, duration, people:rows, ...(at === undefined ? {} : {at})}
+}
+
+// Return the distance from the local shift midpoint, or null outside hours.
+// For a night shift, the weekday belongs to the evening the shift began.
+function distance({wall, weekday}, p) {
+  const start = parseTime(p.start)
+  const end = parseTime(p.end)
+  const night = end < start
+  const shiftDay = night && wall < end ? (weekday + 6) % 7 : weekday
+  const span = (end - start + DAY) % DAY
+  const elapsed = (wall - start + DAY) % DAY
+  if (!p.days.includes(shiftDay) || elapsed >= span) return null
+  return Math.abs(elapsed + STEP/2 - span/2)
+}
+
+// Mark each quarter-hour cell with any overlap. Rounding outward is exact
+// here because meetings always start and end on quarter hours.
+function busyCells(blocks, base, length) {
+  const cells = Array(length).fill(false)
+  if (!blocks?.length) return cells
+  const step = STEP*MINUTE
+  const first = new Date(base).toISOString()
+  const last = new Date(base + length*step).toISOString()
+  for (const {start,end} of blocks) {
+    if (end <= first) continue
+    if (start >= last) break
+    const from = Math.max(0, Math.floor((Date.parse(start)-base)/step))
+    cells.fill(true, from, Math.ceil((Date.parse(end)-base)/step))
+  }
+  return cells
+}
+
+function build(input) { return scoreDay(check(input)) }
+
+// Validate and merge potentially large calendars only once for the series.
+function buildDates(input, dates) {
+  const plan = check(input)
+  return dates.map(date => {
+    if (date < FIRST || date > LAST) throw Error('Pick a year from 2000 through 2099.')
+    return scoreDay({...plan,date})
+  })
+}
+
+function scoreDay(plan) {
+  const base = utcDay(plan.date)
+  const size = plan.duration/STEP
+  // Include the next UTC day for meetings beginning late in this one.
+  const clocks = plan.people.map(p => {
+    const length = DAY/STEP + size
+    const busy = busyCells(p.busy,base,length)
+    return Array.from({length}, (_,i) => {
+      const here = local(base + i*STEP*MINUTE, p.zone)
+      return { ...here, cost:distance(here,p), busy:busy[i] }
+    })
+  })
+  const slots = scoreStarts(plan,base,clocks)
+  const ranked = slots.filter(s=>!s.blocked).sort((a,b) => a.conflicts-b.conflicts || a.lost-b.lost ||
+    a.discomfort-b.discomfort || a.i-b.i)
+  const picks = []
+  for (const slot of ranked) {
+    if (picks.length && slot.conflicts > picks[0].conflicts) break
+    if (picks.every(x=>Math.abs(x.i-slot.i) >= Math.max(2,size))) picks.push(slot)
+    if (picks.length===3) break
+  }
+  const selected = plan.at === undefined ? picks[0] : slots[parseTime(plan.at)/STEP]
+  const chosen = selected && !selected.blocked ? selected : null
+  return {plan,base,clocks,slots,picks,chosen,blockedCount:slots.length-ranked.length}
+}
+
+// A shorter meeting uses a subset of the already checked clock and busy
+// cells. Avoid parsing calendars or doing time zone lookups again.
+function shorterStarts(board,duration) {
+  if (!DURATIONS.includes(duration) || duration >= board.plan.duration)
+    throw Error('Choose a supported shorter duration.')
+  return scoreStarts({...board.plan,duration},board.base,board.clocks)
+}
+
+function scoreStarts(plan,base,clocks) {
+  const size = plan.duration/STEP
+  // Keep private intervals out of individual meeting results.
+  const people = plan.people.map(({busy, calendarRange, ...person}) => person)
+  return Array.from({length: DAY/STEP}, (_,i) => {
+    let discomfort = 0
+    const start = base + i*STEP*MINUTE
+    const rows = people.map((p,k) => {
+      let outside = 0, busy = false
+      for (const tick of clocks[k].slice(i,i+size)) {
+        if (tick.busy) busy = true
+        if (tick.cost === null) outside += STEP
+        else discomfort += tick.cost
+      }
+      return {person:p, outside, busy, from:clocks[k][i], to:clocks[k][i+size]}
+    })
+    const conflicts = rows.filter(x=>x.outside>0).length
+    const lost = rows.reduce((total,r)=>total+r.outside,0)
+    const blocked = rows.some(r=>r.busy)
+    return {i,start,end:start+plan.duration*MINUTE,at:time(i*STEP),rows,blocked,conflicts,lost,discomfort}
+  })
+}
+;
+// core/series.mjs
+// Weekly schedules use UTC date anchors. Rebuild each local clock on its
+// actual date so each office can enter and leave daylight saving independently.
+
+
+
+const MAX_WEEKS = 16
+const STRATEGIES = ['rotating','daytime','fixed','naive','pinned','repair']
+const MAX_STATES = 512
+const sumSquares = totals => totals.reduce((s,x) => s+x*x, 0)
+
+function compareRank(a,b) {
+  for (let k=0; k<a.length; k++) if (a[k] !== b[k]) return a[k]-b[k]
+  return 0
+}
+
+// A meeting at 02:00 and one just before opening can both be entirely
+// outside hours. Break ties by the distance of each affected slice midpoint
+// to the nearest shift boundary on a repeating local wall-clock week.
+function boundaryCost(board, slot) {
+  let cost = 0
+  slot.rows.forEach(({person:p, outside},k) => {
+    if (!outside) return
+    const start = parseTime(p.start)
+    const length = (parseTime(p.end)-start+DAY)%DAY
+    const week = DAY*7
+    for (let j=slot.i; j<slot.i + board.plan.duration/STEP; j++) {
+      const here = board.clocks[k][j]
+      if (here.cost !== null) continue
+      let best = week
+      for (const d of p.days) {
+        const elapsed = ((here.weekday-d)*DAY + here.wall + STEP/2 - start + week)%week
+        best = Math.min(best,elapsed-length,week-elapsed)
+      }
+      cost += best
+    }
+  })
+  return cost
+}
+
+function summarizeSeries(slots) {
+  const totals = slots[0].rows.map(() => 0)
+  let conflicts = 0, changes = 0, lost = 0
+  slots.forEach((s,i) => {
+    s.rows.forEach((r,k) => { totals[k] += r.outside })
+    if (i && s.i !== slots[i-1].i) changes++
+    conflicts += s.conflicts
+    lost += s.lost
+  })
+  return {slots,totals,worst:Math.max(...totals),lost,conflicts,changes}
+}
+
+// Count real elapsed slices, including late meetings that cross midnight
+// and both occurrences of repeated wall times. A planned night shift is OK.
+function atNight(slot,clocks,location) {
+  let minutes = 0
+  slot.rows.forEach((r,k)=>{
+    if (!r.outside || (location !== undefined && location !== k)) return
+    const size = (slot.end-slot.start)/(STEP*MINUTE)
+    for (let j=0; j<size; j++) {
+      const tick = clocks ? clocks[k][slot.i+j] : local(slot.start+j*STEP*MINUTE,r.person.zone)
+      if (tick.wall<360 && (clocks ? tick.cost : distance(tick,r.person))===null) minutes+=STEP
+    }
+  })
+  return minutes
+}
+
+function nightMinutes(slot) { return atNight(slot) }
+function nightAtLocation(slot,index) { return atNight(slot,null,index) }
+
+function avoidNights(board) {
+  let winner, rank
+  for (const slot of board.slots) {
+    if (slot.blocked) continue
+    const first = [atNight(slot,board.clocks),slot.conflicts,slot.lost]
+    if (rank && compareRank(first,rank)>0) continue
+    const score = [...first,boundaryCost(board,slot),slot.discomfort,slot.i]
+    if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
+  }
+  return winner
+}
+
+function fixedStart(boards) {
+  let winner = null, rank
+  for (const {i} of boards[0].slots) {
+    if (boards.some(b=>b.slots[i].blocked)) continue
+    const stats = summarizeSeries(boards.map(b => b.slots[i]))
+    const first = [stats.conflicts, stats.lost, stats.worst, sumSquares(stats.totals)]
+    if (rank && compareRank(first,rank)>0) continue
+    const away = stats.slots.reduce((v,s,j)=>v+boundaryCost(boards[j],s),0)
+    const center = stats.slots.reduce((v,s)=>v+s.discomfort,0)
+    const score = [...first,away,center,i]
+    if (!rank || compareRank(score,rank)<0) { winner = stats; rank = score }
+  }
+  return winner
+}
+
+function alternatives(board) {
+  const best = board.picks[0]
+  const options = new Map()
+  for (const s of board.slots) {
+    if (s.blocked || s.conflicts !== best.conflicts || s.lost !== best.lost) continue
+    // Equal burdens have identical effects on every possible future week.
+    const key = s.rows.map(x => x.outside).join(',')
+    const rank = [boundaryCost(board,s),s.discomfort,s.i]
+    if (!options.has(key) || compareRank(rank,options.get(key).rank)<0)
+      options.set(key,{slot:s,rank})
+  }
+  return [...options.values()]
+}
+
+function extend(state, {slot,rank}) {
+  const totals = state.totals.map((v,k) => v+slot.rows[k].outside)
+  const squares = sumSquares(totals)
+  const prefix = state.prefix+squares
+  const away = state.away+rank[0]
+  const center = state.center+slot.discomfort
+  const slots = [...state.slots,slot]
+  return {
+    totals,prefix,away,center,slots,
+    rank:[Math.max(...totals),squares,prefix,away,center,...slots.map(s=>s.i)]
+  }
+}
+
+// Keep the best history for each vector of cumulative minutes. No future
+// option depends on the path to the vector. Bound the frontier to keep the
+// browser responsive, and compare against independent picks even if pruned.
+function rotation(boards) {
+  let baseline = {totals:boards[0].plan.people.map(()=>0),slots:[],prefix:0,away:0,center:0}
+  let frontier = [baseline], truncated = false
+  for (const b of boards) {
+    const options = alternatives(b)
+    const next = new Map()
+    for (const state of frontier) for (const option of options) {
+      const trial = extend(state,option)
+      const key = trial.totals.join(',')
+      if (!next.has(key) || compareRank(trial.rank,next.get(key).rank)<0) next.set(key,trial)
+    }
+    frontier = [...next.values()].sort((a,b)=>compareRank(a.rank,b.rank))
+    if (frontier.length > MAX_STATES) {
+      frontier.length = MAX_STATES
+      truncated = true
+    }
+    const slot = b.picks[0]
+    baseline = extend(baseline,{slot, rank:[boundaryCost(b,slot)]})
+  }
+  const chosen = compareRank(baseline.rank,frontier[0].rank)<0 ? baseline : frontier[0]
+  return {rotating:summarizeSeries(chosen.slots),truncated}
+}
+
+// Repair only allows in-shift starts. As a tie-break count all local
+// midnight–06:00 minutes here, including those on a scheduled night shift.
+function nearestStart(board,slots,before) {
+  let winner = null, rank
+  for (const slot of slots) {
+    if (slot.blocked || slot.conflicts) continue
+    const delta = Math.abs(slot.i-before.i)
+    if (rank && delta > rank[0]) continue
+    let night = 0
+    const size = (slot.end-slot.start)/(MINUTE*STEP)
+    for (const clock of board.clocks) {
+      for (let j=slot.i; j<slot.i+size; j++) if (clock[j].wall < 360) night += STEP
+    }
+    const score = [delta,night,slot.i]
+    if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
+  }
+  return winner
+}
+
+function repairSettings(repeat,weeks) {
+  const {starts,allowShorter} = repeat ?? {}
+  const settings = {}
+  if (starts !== undefined) {
+    if (!Array.isArray(starts) || starts.length !== weeks)
+      throw Error('Provide one UTC start per week in repeat.starts.')
+    for (const start of starts) parseTime(start)
+    settings.starts = [...starts]
+  }
+  if (allowShorter !== undefined) {
+    if (typeof allowShorter !== 'boolean') throw Error('Use true or false for repeat.allowShorter.')
+    settings.allowShorter = allowShorter
+  }
+  return settings
+}
+
+// Each UTC date has its own independent set of feasible starts. Keeping
+// every valid booking minimizes the number of changes. Taking the nearest
+// feasible start on each remaining date minimizes total displacement.
+function repairSeries(boards,{starts,allowShorter}) {
+  const {at,duration} = boards[0].plan
+  if (!starts && at === undefined) return {repair:null,repairInfo:null}
+  const original = boards.map((board,k)=>board.slots[parseTime(starts?.[k] ?? at)/STEP])
+  const issues = [], failedDates = []
+  let moved = 0, minutesMoved = 0, shortened = 0, shorter = duration
+  const slots = boards.map((board,k)=>{
+    const before = original[k]
+    if (!before.blocked && !before.conflicts) return before
+    const date = board.plan.date
+    let after = nearestStart(board,board.slots,before)
+    let suggestion = null, length = null
+    if (!after) {
+      for (let i=DURATIONS.indexOf(duration)-1; i>=0; i--) {
+        suggestion = nearestStart(board,shorterStarts(board,DURATIONS[i]),before)
+        if (suggestion) { length = DURATIONS[i]; break }
+      }
+      shorter = Math.min(shorter,length ?? 0)
+      if (allowShorter && suggestion) {
+        after = suggestion
+        shortened++
+      }
+    }
+    const deltaMinutes = after ? (after.start-before.start)/MINUTE : null
+    issues.push({date,before,after,deltaMinutes,shorter:length,suggestion})
+    if (!after) failedDates.push(date)
+    else {
+      moved++
+      minutesMoved += Math.abs(deltaMinutes)
+    }
+    return after
+  })
+  const repairInfo = {
+    original,issues,failedDates,kept:boards.length-issues.length,moved,minutesMoved,shortened,
+    shorter:shorter && shorter < duration ? shorter : null
+  }
+  return {repair:failedDates.length ? null : summarizeSeries(slots),repairInfo}
+}
+
+function repetition(input) {
+  if (input?.repeat === undefined) return null
+  const {weeks,strategy} = input.repeat ?? {}
+  if (!Number.isInteger(weeks) || weeks<2 || weeks>MAX_WEEKS)
+    throw Error('Choose 2–' + MAX_WEEKS + ' weeks.')
+  if (!STRATEGIES.includes(strategy))
+    throw Error('Choose a valid weekly strategy.')
+  if (strategy === 'pinned' && input.at === undefined)
+    throw Error('Pinned meetings require an "at" time in the plan.')
+  const settings = repairSettings(input.repeat,weeks)
+  if (strategy === 'repair' && input.at === undefined && !settings.starts)
+    throw Error('Repair requires an "at" time or repeat.starts for the confirmed meetings.')
+  return {weeks,strategy,...settings}
+}
+
+function series(input,weeks) {
+  if (!Number.isInteger(weeks) || weeks<2 || weeks>MAX_WEEKS)
+    throw Error('Choose 2–' + MAX_WEEKS + ' weeks.')
+  const first = utcDay(input?.date)
+  const dates = Array.from({length:weeks}, (_,k) => isoDay(first + k*7*DAY*MINUTE))
+  if (dates[weeks-1]>LAST) throw Error('The last weekly meeting must start by ' + LAST + '.')
+  const settings = repairSettings(input.repeat,weeks)
+  const boards = buildDates(input,dates)
+  const plan = boards[0].plan
+  const blockedDates = dates.filter((_,i)=>!boards[i].picks.length)
+  const pinnedBlockedDates = dates.filter((_,i)=>plan.at !== undefined && !boards[i].chosen)
+  const blockedCount = boards.reduce((n,b)=>n+b.blockedCount,0)
+  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount,...repairSeries(boards,settings)}
+  if (blockedDates.length) {
+    return {...info,naive:null,pinned:null,fixed:null,daytime:null,rotating:null,truncated:false}
+  }
+  return {
+    ...info,
+    naive:summarizeSeries(boards.map(b=>b.picks[0])),
+    pinned:plan.at === undefined || pinnedBlockedDates.length ? null : summarizeSeries(boards.map(b=>b.chosen)),
+    fixed:fixedStart(boards),
+    daytime:summarizeSeries(boards.map(avoidNights)),
+    ...rotation(boards)
+  }
+}
+;
+// core/share.mjs
+function encode(plan) {
+  const p=check(plan)
+  if (p.people.some(o=>o.busy?.length || o.calendarRange))
+    throw Error('This plan contains private busy times or calendar ranges. Share the meeting times instead.')
+  const repeat=repetition(plan)
+  const data=[p.title,p.date,p.duration,p.at??null,p.people.map(o=>[o.label,o.zone,o.start,o.end,o.days.join('')])]
+  // A 1.0 reader should reject a series link instead of exporting just week one.
+  if (repeat) data.push(repeat)
+  return (repeat?'#v2=':'#v1=')+encodeURIComponent(JSON.stringify(data))
+}
+function decode(hash) {
+  const multiple=hash.startsWith('#v2=')
+  if ((!multiple && !hash.startsWith('#v1=')) || hash.length>18000) throw Error('Unrecognized link format.')
+  const data=JSON.parse(decodeURIComponent(hash.slice(4)))
+  if (!Array.isArray(data) || data.length !== (multiple?6:5)) throw Error('Incomplete plan link.')
+  const [title,date,duration,at,rows,repeat] = data
+  const people=rows.map(([label,zone,start,end,mask])=>{
+    if(typeof mask!=='string' || !/^[0-6]+$/.test(mask)) throw Error('Invalid weekday code.')
+    return {label,zone,start,end,days:mask.split('').map(Number)}
+  })
+  const plan = check({title,date,duration,at:at??undefined,people})
+  return multiple ? {...plan,repeat:repetition({...plan,repeat})} : plan
+}
+;
+// core/export.mjs
+function stamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') }
+function localRange({from,to}) {
+  const arrival = from.midnight === to.midnight ? '' : isoDay(to.midnight) + ' '
+  const change = from.offset === to.offset ? '' : ' → ' + offset(to.offset)
+  return isoDay(from.midnight) + ' ' + time(from.wall) + ' – ' + arrival + time(to.wall) +
+    ' (' + offset(from.offset) + change + ')'
+}
+
+function labels(slot) {
+  if (!slot || slot.blocked) throw Error('Choose an available start outside all busy blocks.')
+  return slot.rows.map(r => r.person.label + ' · ' + localRange(r) +
+    (r.outside ? ' · ' + r.outside + ' min outside hours' : ''))
+}
+function summary(plan, slot) {
+  const localLabels = labels(slot)
+  return [plan.title + ' · ' + plan.duration + ' min',
+    plan.date + ' ' + slot.at + ' UTC', '', ...localLabels].join('\n')
+}
+
+// Only the public time changes belong in an announcement. Private reasons
+// and unrelated meetings stay in the organizer's planner.
+function changeSummary(plan,repairInfo) {
+  if (!repairInfo || repairInfo.failedDates.length) throw Error('Choose a complete repair before sharing changes.')
+  const {kept,moved,issues} = repairInfo
+  const lines = [plan.title + ' · ' + moved + ' changed · ' + kept + ' unchanged']
+  const utc = slot => slot.at + ' UTC (' + (slot.end-slot.start)/MINUTE + ' min)'
+  for (const {date,before,after} of issues) {
+    if (!after || after.blocked || after.conflicts) throw Error('Choose an available time within every shift.')
+    lines.push('',date + ' · ' + utc(before) + ' → ' + utc(after))
+    after.rows.forEach((r,k)=>{
+      lines.push(r.person.label + ' · ' + localRange(before.rows[k]) + ' → ' + localRange(r))
+    })
+  }
+  return lines.join('\n')
+}
+function escapeText(s) {
+  return s.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
+}
+// iCalendar continuation whitespace counts toward the 75-octet physical line limit.
+function fold(line) {
+  const enc = new TextEncoder()
+  let result = '', n = 0
+  for (const c of line) {
+    const bytes = enc.encode(c).length
+    if (n + bytes > 75) { result += '\r\n '; n=1 }
+    result += c
+    n += bytes
+  }
+  return result
+}
+// A finite series uses explicit UTC events. A single recurrence rule cannot
+// represent a rotating start, or preserve each week's local-time description.
+function calendar(plan, selection, uid, now = Date.now()) {
+  if (!/^[a-zA-Z0-9-]+$/.test(uid)) throw Error('Invalid calendar ID')
+  const slots = Array.isArray(selection) ? selection : [selection]
+  if (!slots.length) throw Error('Choose at least one event.')
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Slotweave//Meeting Planner//EN',
+    ...slots.flatMap((slot,k)=>{
+      const localLabels = labels(slot)
+      return [
+        'BEGIN:VEVENT','UID:'+uid+(slots.length>1 ? '-'+(k+1) : '')+'@slotweave.invalid',
+        'DTSTAMP:'+stamp(now),'DTSTART:'+stamp(slot.start),'DTEND:'+stamp(slot.end),
+        'SUMMARY:'+escapeText(plan.title),'DESCRIPTION:'+escapeText(localLabels.join('\n')),
+        'END:VEVENT'
+      ]
+    }),
+    'END:VCALENDAR',''].map(fold).join('\r\n')
+}
+;
+// core/calendar.mjs
+const MAX_CALENDAR_BYTES = 2 * 1024 * 1024
+const calendarDay = DAY * MINUTE
+const calendarWeek = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+
+// Represent a civil date/time as if it were UTC while doing date arithmetic.
+// Only resolve it to an instant after selecting the date of each occurrence.
+function calendarWall(value) {
+  const match = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(value)
+  if (!match || match[1] < '1970-01-01' || match[1] > '2200-12-31')
+    throw Error('Use a valid calendar date and time from 1970 through 2200.')
+  const [, date, hour, minute, second = 0] = match
+  return utcDay(date) + (+hour * 60 + +minute) * MINUTE + second * 1000
+}
+
+function calendarOffset(t, zone) {
+  if (zone === 'UTC') return 0
+  if (typeof zone !== 'string' || zone.length > 100 || !/^[a-z][a-z0-9_+./-]*$/i.test(zone))
+    throw Error('Choose a valid time zone for the calendar.')
+  try { return local(t, zone).offset * MINUTE }
+  catch { throw Error('Unknown calendar time zone. Use an IANA zone or export times in UTC.') }
+}
+
+function resolveCalendarWall(wall, zone) {
+  if (zone === 'UTC') return wall
+  // Sample both sides of a possible clock change and round-trip each offset.
+  // A repeated wall time has two solutions. A skipped one has none.
+  const offsets = new Set([calendarOffset(wall - calendarDay, zone), calendarOffset(wall + calendarDay, zone)])
+  const matches = [...offsets].map(offset => wall - offset).filter(t => t + calendarOffset(t, zone) === wall)
+  if (matches.length > 1) throw Error('Ambiguous local time during a clock change. Use UTC.')
+  if (!matches.length) throw Error('Local time does not exist during a clock change. Use UTC.')
+  return matches[0]
+}
+
+function calendarInstant(value, timeZone) {
+  if (typeof value !== 'string') throw Error('Enter a local date and time.')
+  return new Date(resolveCalendarWall(calendarWall(value), timeZone)).toISOString()
+}
+
+const calendarFields = new Set(['DTSTART', 'DTEND', 'DURATION', 'RRULE', 'EXDATE', 'FREEBUSY',
+  'TRANSP', 'STATUS', 'RDATE', 'RECURRENCE-ID', 'EXRULE'])
+
+function calendarProperty(line) {
+  const separator = line.indexOf(':')
+  if (separator !== line.lastIndexOf(':') || separator === line.length - 1)
+    throw Error('Invalid calendar property value.')
+  const head = line.slice(0, separator)
+  const value = line.slice(separator + 1)
+  const [name, ...raw] = head.split(';')
+  const params = Object.create(null)
+  for (const item of raw) {
+    const pair = /^([A-Z-]+)=(?:"([^"]+)"|([^"\s]+))$/i.exec(item)
+    if (!pair || pair[1].toUpperCase() in params) throw Error('Invalid or duplicate calendar parameter.')
+    params[pair[1].toUpperCase()] = pair[2] ?? pair[3]
+  }
+  const key = name.toUpperCase()
+  for (const param of Object.keys(params)) {
+    if (param === 'TZID' && ['DTSTART', 'DTEND', 'EXDATE'].includes(key)) continue
+    if (param === 'FBTYPE' && key === 'FREEBUSY') continue
+    if (param === 'VALUE') continue
+    throw Error('Unsupported parameter on a calendar time or status.')
+  }
+  const type = params.VALUE?.toUpperCase()
+  const expected = {DURATION:'DURATION', RRULE:'RECUR', TRANSP:'TEXT', STATUS:'TEXT'}
+  if (type && expected[key] && type !== expected[key]) throw Error('Invalid calendar value type.')
+  return {value: value.toUpperCase(), zone: params.TZID, type,
+    fb: params.FBTYPE?.toUpperCase()}
+}
+
+// Keep only scheduling properties. In particular, a VALARM duration belongs to
+// the alarm, and arbitrary content in descriptions never becomes an event.
+function* calendarComponents(text, warnings) {
+  const nesting = {VCALENDAR:['VEVENT', 'VFREEBUSY', 'VTIMEZONE', 'VJOURNAL', 'VTODO'],
+    VEVENT:['VALARM'], VTODO:['VALARM'], VTIMEZONE:['STANDARD', 'DAYLIGHT']}
+  const stack = []
+  let fields, closed = false, found = false, reply = false, hasEvents = false
+  for (const line of text.replace(/^\uFEFF/, '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
+    if (!line) continue
+    const name = /^([\w-]+)(?=[:;])/.exec(line)?.[1].toUpperCase()
+    if (!name || closed || !line.includes(':')) throw Error('Malformed iCalendar file.')
+    const current = stack.at(-1)
+    if (name === 'BEGIN' || name === 'END') {
+      const component = line.slice(name.length + 1).toUpperCase()
+      if (line[name.length] !== ':') throw Error('Invalid calendar component.')
+      if (name === 'BEGIN') {
+        if (current ? !nesting[current]?.includes(component) : component !== 'VCALENDAR')
+          throw Error('Unsupported or misplaced calendar component.')
+        if (component === 'VEVENT' || component === 'VFREEBUSY') fields = Object.create(null)
+        if (component === 'VEVENT') hasEvents = true
+        if (component === 'VTIMEZONE') warnings.add('Using device time zone rules for TZID. Embedded rules were ignored.')
+        if (component === 'VTODO' || component === 'VJOURNAL') warnings.add('Tasks and journals were ignored.')
+        stack.push(component)
+      } else {
+        if (stack.pop() !== component) throw Error('Mismatched calendar components.')
+        if (component === 'VEVENT' || component === 'VFREEBUSY') {
+          found = true
+          yield {component, fields}
+        }
+        if (component === 'VCALENDAR') closed = true
+      }
+      continue
+    }
+    if (!current) throw Error('Expected a VCALENDAR file.')
+    if (current === 'VCALENDAR') {
+      if (name === 'VERSION' && !/^VERSION:2\.0$/i.test(line)) throw Error('Use an iCalendar 2.0 file.')
+      if (name === 'CALSCALE' && !/^CALSCALE:GREGORIAN$/i.test(line)) throw Error('Use a Gregorian calendar.')
+      if (name === 'METHOD' && !/^METHOD:(PUBLISH|REPLY)$/i.test(line))
+        throw Error('Export calendar data instead of a scheduling request.')
+      if (/^METHOD:REPLY$/i.test(line)) reply = true
+      if (calendarFields.has(name)) throw Error('Misplaced calendar property.')
+    }
+    if (!['VEVENT', 'VFREEBUSY'].includes(current) || !calendarFields.has(name)) continue
+    if (['RECURRENCE-ID', 'EXRULE', 'RDATE'].includes(name))
+      throw Error('Unsupported recurrence exception. Export separate events or free/busy periods.')
+    if (current === 'VFREEBUSY' ? !['FREEBUSY', 'DTSTART', 'DTEND'].includes(name) : name === 'FREEBUSY')
+      throw Error('Misplaced event or free/busy property.')
+    const property = calendarProperty(line)
+    if (name === 'EXDATE' || name === 'FREEBUSY') (fields[name] ??= []).push(property)
+    else if (fields[name]) throw Error('Duplicate calendar property.')
+    else fields[name] = property
+  }
+  if (reply && hasEvents) throw Error('Export calendar data instead of an invitation reply.')
+  if (!closed || !found) throw Error('Expected a complete VCALENDAR with events or free/busy periods.')
+}
+
+function calendarDate({value, zone, type = 'DATE-TIME'}, context) {
+  if (++context.dates > 30000) throw Error('Too many calendar dates. Export a smaller calendar.')
+  const dateOnly = type === 'DATE'
+  const match = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/.exec(value)
+  if (!match || (type !== 'DATE-TIME' && !dateOnly) || dateOnly === !!match[4] || (zone && (dateOnly || match[7])))
+    throw Error('Invalid calendar date, time or TZID.')
+  const [, y, m, d, hh = '00', mm = '00', ss = '00', z] = match
+  const wall = calendarWall(`${y}-${m}-${d}T${hh}:${mm}:${ss}`)
+  const floating = !z && !zone && !dateOnly
+  if (zone && !zone.includes('/') && !/^(UTC|GMT)$/i.test(zone))
+    throw Error('Use an IANA region or UTC instead of a time zone abbreviation.')
+  if (floating) context.warnings.add('Times without a time zone use the selected location’s time zone.')
+  const tz = z ? 'UTC' : zone ?? context.timeZone
+  return {wall, dateOnly, floating, zone:tz, ms:resolveCalendarWall(wall, tz)}
+}
+
+// Nominal days advance the local date. Hours, minutes and seconds are elapsed.
+function calendarDuration(value, dateOnly = false) {
+  const match = /^\+?P(?:(\d+)W|(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?)$/.exec(value)
+  if (!match || value.endsWith('T') || (dateOnly && value.includes('T')) || (match[3] && match[5] && !match[4]))
+    throw Error('Invalid calendar duration.')
+  const [, weeks = 0, days = 0, hours = 0, minutes = 0, seconds = 0] = match
+  const duration = {days: weeks * 7 + +days, ms: (hours * 3600 + minutes * 60 + +seconds) * 1000}
+  const total = duration.days * calendarDay + duration.ms
+  if (!(total > 0 && total <= 36600 * calendarDay)) throw Error('Invalid or excessive calendar duration.')
+  return duration
+}
+
+function calendarRule(property, first, context) {
+  const rule = Object.create(null)
+  for (const field of property.value.split(';')) {
+    const part = /^(FREQ|INTERVAL|COUNT|UNTIL|BYDAY|WKST)=([A-Z0-9,]+)$/.exec(field)
+    if (!part || part[1] in rule) throw Error('Unsupported or duplicate recurrence rule part.')
+    rule[part[1]] = part[2]
+  }
+  if (!['DAILY', 'WEEKLY'].includes(rule.FREQ)) throw Error('Only daily or weekly recurrence rules are supported.')
+  if (rule.COUNT && rule.UNTIL) throw Error('Use either COUNT or UNTIL on each recurrence.')
+  for (const number of [rule.COUNT, rule.INTERVAL]) {
+    if (number && (!/^\d+$/.test(number) || +number < 1 || +number > 2147483647))
+      throw Error('Invalid recurrence count or interval.')
+  }
+  const until = rule.UNTIL && calendarDate({value:rule.UNTIL, type:first.dateOnly ? 'DATE' : 'DATE-TIME'}, context)
+  if (until && (until.floating !== first.floating || until.ms < first.ms)) throw Error('Invalid recurrence UNTIL.')
+  const weekday = new Date(first.wall).getUTCDay()
+  if (rule.BYDAY?.length > 20) throw Error('BYDAY must contain at most seven weekday codes.')
+  const days = rule.BYDAY ? rule.BYDAY.split(',').map(day => calendarWeek.indexOf(day)) : undefined
+  const weekStart = calendarWeek.indexOf(rule.WKST ?? 'MO')
+  if (weekStart < 0 || (days && (days.includes(-1) || !days.includes(weekday) || new Set(days).size < days.length)))
+    throw Error('Invalid recurrence weekdays or DTSTART does not match BYDAY.')
+  const weekly = rule.FREQ === 'WEEKLY'
+  const interval = Number(rule.INTERVAL ?? 1)
+  const weekOffset = (weekday - weekStart + 7) % 7
+  return {
+    count: Number(rule.COUNT ?? Infinity), until: until?.ms ?? Infinity,
+    matches(day) {
+      const period = weekly ? Math.floor((day + weekOffset) / 7) : day
+      if (period % interval) return false
+      return days ? days.includes((weekday + day) % 7) : !weekly || day % 7 === 0
+    }
+  }
+}
+
+function addCalendarEvent(fields, context) {
+  const {DTSTART, DTEND, DURATION, STATUS, TRANSP, EXDATE, RRULE} = fields
+  if (STATUS && !['TENTATIVE', 'CONFIRMED', 'CANCELLED'].includes(STATUS.value)) throw Error('Invalid event status.')
+  if (TRANSP && !['TRANSPARENT', 'OPAQUE'].includes(TRANSP.value)) throw Error('Invalid event transparency.')
+  if (STATUS?.value === 'CANCELLED' || TRANSP?.value === 'TRANSPARENT') return
+  if (!DTSTART || (DTEND && DURATION)) throw Error('Events need DTSTART and at most one of DTEND or DURATION.')
+  const first = calendarDate(DTSTART, context)
+  const rule = RRULE && calendarRule(RRULE, first, context)
+  let duration
+  if (DTEND) {
+    const end = calendarDate(DTEND, context)
+    if (end.dateOnly !== first.dateOnly || end.floating !== first.floating || end.ms <= first.ms)
+      throw Error('DTEND must match the start type and be later than DTSTART.')
+    duration = first.dateOnly ? {days:(end.wall - first.wall) / calendarDay, ms:0} : {days:0, ms:end.ms - first.ms}
+  } else if (DURATION) duration = calendarDuration(DURATION.value, first.dateOnly)
+  else if (first.dateOnly) duration = {days:1, ms:0}
+  else {
+    context.warnings.add('Timed events with no end or duration block zero minutes and were skipped.')
+    return
+  }
+
+  const excluded = new Set()
+  for (const property of EXDATE ?? []) {
+    for (const value of property.value.split(',')) {
+      const date = calendarDate({...property, value}, context)
+      if (date.dateOnly !== first.dateOnly || date.floating !== first.floating)
+        throw Error('EXDATE must match the DTSTART type.')
+      excluded.add(date.ms)
+    }
+  }
+
+  if (first.ms >= context.endMs) return
+  // Avoid resolving local times beyond the window (a skipped hour tomorrow
+  // should not prevent today's import). At a fold use the wider wall bounds.
+  let begin = 0, limit = first.wall
+  if (rule) {
+    const last = Math.min(context.endMs - 1, rule.until)
+    limit = last + Math.max(calendarOffset(last, first.zone), calendarOffset(last - calendarDay, first.zone))
+    if (rule.count === Infinity) {
+      // Work backward from the first possible overlap, undoing elapsed time
+      // before nominal days. COUNT rules need the history from DTSTART.
+      const edge = context.startMs - duration.ms
+      const cutoff = edge + Math.min(calendarOffset(edge, first.zone), calendarOffset(edge + calendarDay, first.zone))
+      begin = Math.max(0, Math.floor((cutoff - first.wall) / calendarDay) - duration.days + 1)
+    }
+  }
+  let count = 0
+  for (let day = begin; first.wall + day * calendarDay <= limit; day++) {
+    if (++context.steps > 500000) throw Error('Too many recurrence dates. Export a smaller calendar.')
+    if (rule && !rule.matches(day)) continue
+    const wall = first.wall + day * calendarDay
+    if (++context.occurrences > 30000) throw Error('Too many occurrences. Export a smaller calendar.')
+    const start = day ? resolveCalendarWall(wall, first.zone) : first.ms
+    if (start >= context.endMs || (rule && start > rule.until)) break
+    if (!excluded.has(start)) {
+      const base = duration.days ? resolveCalendarWall(wall + duration.days * calendarDay, first.zone) : start
+      context.add(start, base + duration.ms)
+    }
+    // COUNT includes DTSTART and dates later removed by EXDATE.
+    if (!rule || ++count === rule.count) break
+  }
+}
+
+function addFreeBusy(fields, context) {
+  const {DTSTART, DTEND, FREEBUSY} = fields
+  function instant(property) {
+    if (!property.value.endsWith('Z')) throw Error('VFREEBUSY requires UTC timestamps.')
+    return calendarDate(property, context).ms
+  }
+  if (!FREEBUSY) throw Error('Export a VFREEBUSY with explicit FREEBUSY periods.')
+  if (DTSTART || DTEND) {
+    if (!DTSTART || !DTEND || instant(DTSTART) > context.startMs || instant(DTEND) < context.endMs)
+      throw Error('Free/busy coverage must span the entire search window, including meetings ending after midnight.')
+  }
+  for (const {fb = 'BUSY', type = 'PERIOD', value} of FREEBUSY) {
+    if (type !== 'PERIOD' || !['BUSY', 'FREE', 'BUSY-TENTATIVE', 'BUSY-UNAVAILABLE'].includes(fb))
+      throw Error('Unsupported free/busy period type.')
+    for (const period of value.split(',')) {
+      const parts = period.split('/')
+      if (parts.length !== 2) throw Error('Invalid FREEBUSY period.')
+      const start = instant({value:parts[0]})
+      const duration = /^\+?P/.test(parts[1]) && calendarDuration(parts[1])
+      const end = duration ? start + duration.days * calendarDay + duration.ms : instant({value:parts[1]})
+      if (end <= start) throw Error('FREEBUSY must end after it starts.')
+      if (fb !== 'FREE') context.add(start, end)
+    }
+  }
+}
+
+// Parse a complete snapshot before returning anything. Neither the result nor
+// the error messages contain the calendar's names, descriptions or identifiers.
+function parseCalendar(text, {startMs, endMs, timeZone} = {}) {
+  if (typeof text !== 'string' || text.length > MAX_CALENDAR_BYTES || /[\0\uFFFD]/.test(text) ||
+      new TextEncoder().encode(text).length > MAX_CALENDAR_BYTES)
+    throw Error('Choose a UTF-8 calendar file up to 2 MiB.')
+  if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs) || endMs <= startMs ||
+      startMs < 0 || endMs > Date.UTC(2201, 0, 1) || endMs - startMs > 366 * calendarDay)
+    throw Error('Choose a valid calendar import window up to 366 days.')
+  calendarOffset(startMs, timeZone)
+  const blocks = []
+  const warnings = new Set()
+  const context = {
+    startMs, endMs, timeZone, warnings, dates:0, occurrences:0, steps:0,
+    add(start, end) {
+      if (end <= start) throw Error('Calendar periods must have positive duration.')
+      if (start >= endMs || end <= startMs) return
+      if (blocks.length >= MAX_BUSY) throw Error('Too many busy periods. Export a smaller calendar.')
+      blocks.push({start:new Date(Math.max(start, startMs)).toISOString(),
+        end:new Date(Math.min(end, endMs)).toISOString()})
+    }
+  }
+  for (const {component, fields} of calendarComponents(text, warnings)) {
+    if (component === 'VEVENT') addCalendarEvent(fields, context)
+    else addFreeBusy(fields, context)
+  }
+  return {busy:normalizeBusy(blocks), warnings:[...warnings]}
+}
+;
+// app/busy.mjs
+// The dialog edits a draft. Cancel, Escape and a failed parse leave the current
+// plan untouched. No file name, event description or original calendar is saved.
+function busyPanel(doc, {el, icon, apply, currentSlot}) {
+  const get = id => doc.getElementById(id)
+  const panel = get('busy-panel')
+  const file = get('calendar-file')
+  const owner = get('busy-person')
+  const zone = get('busy-zone')
+  const feedback = get('busy-feedback')
+  const error = get('busy-error')
+  const result = get('import-result')
+  const perPage = 12
+  let plan, people, range, page, revision = 0, dismissed, changed
+  const applyButton = get('apply-busy')
+  function setChanged(value = true) {
+    changed = value
+    applyButton.disabled = !value
+  }
+  const person = () => people[owner.selectedIndex]
+  const clock = ms => local(ms, zone.value)
+  const field = ms => {
+    const here = clock(ms)
+    return isoDay(here.midnight) + 'T' + time(here.wall)
+  }
+  const inUTC = ms => new Date(ms).toISOString().slice(0,16).replace('T',' ')
+  const countLabel = n => n + (n === 1 ? ' block' : ' blocks')
+  const showTime = ms => {
+    const tail = new Date(ms).toISOString().slice(16,-1).replace(/\.000$/,'').replace(/^:00$/,'')
+    return field(ms).replace('T',' ') + tail
+  }
+  const describe = ({start, end}) => {
+    const a = Date.parse(start), b = Date.parse(end)
+    const from = showTime(a), to = showTime(b)
+    const first = clock(a).offset, last = clock(b).offset
+    if (first !== last) return from + ' ' + offset(first) + ' → ' + to + ' ' + offset(last)
+    return from + ' – ' + (from.slice(0,10) === to.slice(0,10) ? to.slice(11) : to) + ' ' + offset(first)
+  }
+
+  function renderList() {
+    const {busy = [], calendarRange} = person()
+    const n = busy.length
+    page = Math.min(page, Math.max(0,Math.ceil(n / perPage)-1))
+    const first = page * perPage
+    get('busy-total').textContent = countLabel(n)
+    get('clear-blocks').hidden = !n && !calendarRange
+    get('busy-source').hidden = !calendarRange
+    if (calendarRange) {
+      const same = Date.parse(calendarRange.start) === range.startMs && Date.parse(calendarRange.end) === range.endMs
+      const prior = same ? '' : 'Last import covered ' + inUTC(calendarRange.start) + ' – ' + inUTC(calendarRange.end) + ' UTC. '
+      get('busy-source').textContent = prior + 'New files add blocks and update this range. Clear first to replace.'
+    }
+    get('blocks').replaceChildren(...busy.slice(first,first+perPage).map((interval,k) => {
+      const item = el('li')
+      const text = describe(interval)
+      const remove = el('button','quiet')
+      remove.setAttribute('aria-label','Remove ' + text)
+      remove.append(icon('close'))
+      remove.onclick = () => {
+        busy.splice(first+k,1)
+        setChanged()
+        error.textContent = ''
+        feedback.textContent = 'Block removed.'
+        renderList()
+        const buttons = get('blocks').querySelectorAll('button')
+        ;(buttons[k] ?? buttons[buttons.length-1] ?? get('apply-busy')).focus()
+      }
+      item.append(text,remove)
+      return item
+    }))
+    get('pages').hidden = n <= perPage
+    get('page-info').textContent = (first+1) + '–' + Math.min(first+perPage,n) + ' of ' + n
+    get('previous-blocks').disabled = !page
+    get('next-blocks').disabled = first+perPage >= n
+  }
+
+  function preset() {
+    const slot = currentSlot()
+    get('block-start').value = field(slot.start)
+    get('block-end').value = field(slot.end)
+    error.textContent = ''
+    renderList()
+  }
+  function choose() {
+    const {zone:name} = person()
+    zone.replaceChildren(new Option(name,name))
+    if (name !== 'UTC') zone.append(new Option('UTC','UTC'))
+    page = 0
+    result.textContent = feedback.textContent = ''
+    preset()
+  }
+  function open(index = 0) {
+    people = plan.people.map(p=>({...p,busy:[...(p.busy ?? [])]}))
+    setChanged(false)
+    owner.replaceChildren(...people.map(p=>new Option(p.label)))
+    owner.selectedIndex = index
+    get('busy-window').textContent = inUTC(range.startMs) + ' – ' + inUTC(range.endMs) + ' UTC'
+    choose()
+    panel.showModal()
+    panel.scrollTop = 0
+    owner.focus()
+  }
+  get('busy').onclick = () => open()
+  owner.onchange = choose
+  zone.onchange = () => {
+    // Preserve edited instants when switching between local and UTC display.
+    const previous = zone.value === 'UTC' ? person().zone : 'UTC'
+    try {
+      const fields = [get('block-start'),get('block-end')]
+      const converted = fields.map(input=>field(Date.parse(calendarInstant(input.value,previous))))
+      fields.forEach((input,i)=>{ input.value = converted[i] })
+      error.textContent = ''
+    } catch {
+      error.textContent = 'Check both times in the new zone. An incomplete or ambiguous value kept its clock time.'
+    }
+    renderList()
+  }
+  get('previous-blocks').onclick = () => { page--; renderList() }
+  get('next-blocks').onclick = () => { page++; renderList() }
+  get('clear-blocks').onclick = () => {
+    person().busy = []
+    delete person().calendarRange
+    result.textContent = ''
+    setChanged()
+    error.textContent = ''
+    feedback.textContent = 'Cleared this location. Cancel to undo all edits.'
+    renderList()
+  }
+  get('block').onsubmit = event => {
+    event.preventDefault()
+    error.textContent = feedback.textContent = ''
+    try {
+      const start = calendarInstant(get('block-start').value, zone.value)
+      const end = calendarInstant(get('block-end').value, zone.value)
+      if (Date.parse(end) <= Date.parse(start)) throw Error('Choose an end after the start. For an overnight block, advance the end date.')
+      const busy = normalizeBusy([...person().busy,{start,end}])
+      person().busy = busy
+      setChanged()
+      page = Math.floor(busy.findIndex(b=>Date.parse(b.end)>Date.parse(start)) / perPage)
+      feedback.textContent = 'Added ' + describe({start,end}) + ' · ' + zone.value
+      renderList()
+    } catch (e) { error.textContent = e.message }
+  }
+  get('import').onclick = () => file.click()
+  function reading(on) {
+    for (const control of panel.querySelectorAll('button:not([data-close]), select, input')) control.disabled = on
+  }
+  file.onchange = async () => {
+    const source = file.files[0]
+    if (!source) return
+    file.value = ''
+    const token = ++revision
+    error.textContent = feedback.textContent = ''
+    result.className = ''
+    result.textContent = 'Reading calendar…'
+    reading(true)
+    try {
+      if (source.size > MAX_CALENDAR_BYTES) throw Error('Use an .ics file no larger than ' + MAX_CALENDAR_BYTES/1048576 + ' MiB.')
+      const text = await source.text()
+      if (token !== revision) return
+      const {busy,warnings} = parseCalendar(text,{...range, timeZone:person().zone})
+      person().busy = normalizeBusy([...person().busy,...busy])
+      person().calendarRange = {
+        start:new Date(range.startMs).toISOString(), end:new Date(range.endMs).toISOString()
+      }
+      page = 0
+      setChanged()
+      if (warnings.length) result.className = 'caution'
+      result.textContent = [busy.length ? 'Read ' + countLabel(busy.length) + ' in this window.' :
+        'No busy time found in this window.', ...warnings].join(' ')
+    } catch (e) {
+      if (token !== revision) return
+      result.className = 'error'
+      result.textContent = 'Calendar unchanged. ' + e.message
+    } finally {
+      if (token === revision) {
+        reading(false)
+        renderList()
+        setChanged(changed)
+      }
+    }
+  }
+  panel.onclose = () => {
+    if (panel.open) return
+    revision++
+    reading(false)
+    people = null
+    owner.replaceChildren()
+    get('blocks').replaceChildren()
+    get('block').reset()
+    result.textContent = feedback.textContent = get('busy-source').textContent = ''
+  }
+  applyButton.onclick = () => {
+    try {
+      apply(people.map(({busy,...p})=>busy.length ? {...p,busy} : p))
+      panel.close()
+    } catch (e) { error.textContent = e.message }
+  }
+
+  // Track coverage independently of counts. An empty import still verifies a
+  // bounded window, and expanding the plan can expose previously unseen time.
+  return function render(board, weekly) {
+    plan = board.plan
+    const weeks = weekly?.weeks ?? 1
+    range = busyRange(plan,weeks)
+    const n = plan.people.reduce((sum,p)=>sum+(p.busy?.length ?? 0),0)
+    const active = !!n || plan.people.some(p=>p.calendarRange)
+    const blocked = (weekly ?? board).blockedCount
+    const total = weeks * board.slots.length
+    const fits = board.slots.filter(s=>!s.blocked && !s.conflicts).length
+    get('busy-key').hidden = !n
+    get('busy-count').textContent = active ? countLabel(n) : 'Import .ics'
+    get('busy-report').hidden = !active
+    get('busy-report').replaceChildren(el('b','',blocked+' of '+total+' starts blocked'),
+      weekly ? ' across '+weeks+' dates · All strategies exclude busy time.' :
+      ' · '+fits+(fits===1?' start fits':' starts fit')+' all shifts.')
+    const missing = plan.people.filter(({calendarRange:r})=>r &&
+      (Date.parse(r.start)>range.startMs || Date.parse(r.end)<range.endMs))
+    const key = JSON.stringify([range,missing.map(p=>[p.label,p.calendarRange])])
+    if (dismissed !== key) dismissed = null
+    get('coverage').hidden = !missing.length || key === dismissed
+    if (missing.length) {
+      get('coverage-message').textContent = 'Calendar coverage incomplete for ' + missing.map(p=>p.label).join(', ') +
+        '. The last import misses part of this window. Reimport before relying on these times.'
+      get('reimport').onclick = () => open(plan.people.indexOf(missing[0]))
+      get('dismiss').onclick = () => { dismissed = key; get('coverage').hidden = true }
+    }
+    return active
+  }
+}
+;
+// app/weekly.mjs
+// Keep rendering independent from search. Switching among already calculated
+// options should require no new time-zone lookups or optimization passes.
+const modes = [
+  ['rotating','Rotation','Spread extra time across locations while keeping the same weekly conflict counts and total minutes outside shifts.'],
+  ['daytime','Avoid nights','Minimize time outside shifts between midnight and 06:00 local, even if more people have to join outside their shifts.'],
+  ['fixed','Fixed UTC','Use a single UTC start across the full series, minimizing conflicts first, then total time outside shifts.'],
+  ['naive','Weekly picks','Choose the top suggestion for each week independently, with no memory of earlier weeks.'],
+  ['pinned','Pinned','Try your own UTC start for every week, including the weeks when local clocks change.']
+]
+
+function spanTime(mins) {
+  if (mins < 60) return mins + ' min'
+  return Math.floor(mins/60) + 'h' + (mins%60 ? ' '+mins%60+'m' : '')
+}
+
+function weeklyPanel(doc, controls) {
+  const {el, icon, onMode, onEdit} = controls
+  const get = name => doc.getElementById(name)
+  const cards = modes.map(([key,label])=>{
+    const button = el('button')
+    button.dataset.mode = key
+    button.onclick = ()=>onMode(key)
+    get('strategies').append(button)
+    return {button,key,label}
+  })
+
+  function cityButton(person, i) {
+    const city = el('button','location')
+    city.setAttribute('aria-label','Edit '+person.label)
+    city.onclick = () => onEdit(i)
+    city.append(el('span','',person.label),icon('edit'))
+    city.title = person.zone + ' · ' + person.start + '–' + person.end
+    return city
+  }
+
+  function unavailable(data, key) {
+    let message
+    if (data.blockedDates.length) {
+      message = 'No series fits. Every start is blocked on ' + data.blockedDates.join(', ') +
+        ' UTC. Change the dates, shorten the meeting or edit busy time.'
+    } else if (key === 'pinned') {
+      message = data.plan.at + ' UTC overlaps busy time on ' + data.pinnedBlockedDates.join(', ') +
+        '. Choose a different pin or strategy.'
+    } else {
+      message = 'No single UTC start is open every week. Try Rotation or Weekly picks, or edit busy time.'
+    }
+    get('unavailable').textContent = message
+    get('workload-title').textContent = 'Team schedules'
+    get('outcome').textContent = 'Choose a location to edit its work hours.'
+    get('bars').replaceChildren(...data.plan.people.map((person,i) => {
+      const row = el('div','burden')
+      const n = person.busy?.length ?? 0
+      row.append(cityButton(person,i),el('span','comparison',n+(n===1?' busy block':' busy blocks')))
+      return row
+    }))
+    get('occurrences').replaceChildren()
+    get('night-alert').hidden = true
+  }
+
+  function compare(data, key) {
+    get('workload-title').textContent = 'Time outside working hours'
+    const chosen = data[key]
+    const reference = data.naive
+    const difference = reference.worst - chosen.worst
+    get('outcome').textContent = key === 'naive' ? 'Independent picks give one location up to '+spanTime(chosen.worst)+' outside.' :
+      difference === 0 ? 'The largest total matches the weekly picks.' :
+      'Largest total '+(difference>0 ? 'falls' : 'rises')+' from '+spanTime(reference.worst)+' to '+spanTime(chosen.worst)+'.'
+    const ceiling = Math.max(chosen.worst,reference.worst,1)
+    const rail = minutes => {
+      const track = el('div','rail')
+      const fill = el('span')
+      fill.style.width = minutes/ceiling*100+'%'
+      track.append(fill)
+      return track
+    }
+    get('bars').replaceChildren(...data.plan.people.map((person,i)=>{
+      const row = el('div','burden')
+      const rails = el('div','rails')
+      rails.setAttribute('aria-hidden','true')
+      rails.append(rail(chosen.totals[i]))
+      const values = el('div','comparison',spanTime(chosen.totals[i]))
+      if (key !== 'naive') {
+        rails.append(rail(reference.totals[i]))
+        values.append(el('span','','vs '+spanTime(reference.totals[i])))
+      }
+      row.append(cityButton(person,i),rails,values)
+      return row
+    }))
+    get('baseline').hidden = key === 'naive'
+  }
+
+  function localTable(data,key,ampm,nights) {
+    const {slots,changes} = data[key]
+    const dates = readable(slots[0].start)+' – '+readable(slots.at(-1).start)
+    get('dates').textContent = dates
+    get('summary').textContent = data.weeks+' meetings · '+data.plan.duration+' min each · '+
+      (changes ? changes+' UTC start change'+(changes===1?'':'s') : 'Every week at '+slots[0].at+' UTC')
+    const head = el('thead')
+    const names = el('tr')
+    for (const name of ['Start · UTC',...data.plan.people.map(p=>p.label)]) {
+      const th = el('th','',name)
+      th.scope = 'col'
+      names.append(th)
+    }
+    head.append(names)
+    const body = el('tbody')
+    for (const s of slots) {
+      const row = el('tr')
+      const utc = el('th','',s.at)
+      utc.scope = 'row'
+      utc.append(el('small','',readable(s.start)))
+      row.append(utc)
+      for (const [k,{from,to,outside}] of s.rows.entries()) {
+        const clock = time(from.wall,ampm)+' – '+time(to.wall,ampm)
+        const cell = el('td',outside?'out':'',clock)
+        const crossed = from.midnight!==to.midnight ? ' → '+readable(to.midnight) : ''
+        const change = from.offset!==to.offset ? ' → '+offset(to.offset) : ''
+        cell.append(el('small','',readable(from.midnight)+crossed+' · '+offset(from.offset)+change))
+        if (outside) {
+          const night = nightAtLocation(s,k)
+          const detail = night ? ' · '+night+' at night' : ''
+          cell.append(el('small','',outside+' min outside'+detail))
+        }
+        row.append(cell)
+      }
+      body.append(row)
+    }
+    const warning = get('night-alert')
+    warning.hidden = !nights[key]
+    if (nights[key]) {
+      const message = spanTime(nights[key])+' outside shifts between midnight and 06:00 across all locations.'
+      const change = data.daytime.lost - data[key].lost
+      const alternative = change === 0 ? 'the same total time outside shifts' :
+        spanTime(Math.abs(change))+(change>0 ? ' more' : ' less')+' total time outside shifts'
+      warning.textContent = message+(nights.daytime < nights[key] ?
+        ' Avoid nights gives '+spanTime(nights.daytime)+' at night with '+alternative+'.' : '')
+    }
+    get('occurrences').replaceChildren(head,body)
+    get('series-format').textContent = ampm ? '12h':'24h'
+  }
+
+  return function render(data,key,ampm) {
+    const nights = {}
+    for (const card of cards) {
+      const active = card.key === key
+      const choice = data[card.key]
+      const name = el('span','name',card.label)
+      if (active) name.append(icon('done'))
+      card.button.setAttribute('aria-pressed',active)
+      card.button.classList.toggle('blocked',!choice)
+      if (!choice) {
+        const reason = data.blockedDates.length ? 'Full date blocked' :
+          card.key === 'pinned' ? data.plan.at+' UTC overlaps busy time' : 'No common start'
+        card.button.replaceChildren(name,el('span','value','Unavailable'),el('small','',reason))
+        continue
+      }
+      const value = el('span','value')
+      value.append(el('strong','',spanTime(choice.worst)),'max outside')
+      nights[card.key] = choice.slots.reduce((v,s)=>v+nightMinutes(s),0)
+      const detail = spanTime(choice.lost)+' total · '+spanTime(nights[card.key])+' at night'
+      const shifts = choice.changes+' UTC change'+(choice.changes===1?'':'s')
+      card.button.replaceChildren(name,value,el('small','',detail),el('small','',shifts))
+      if (active) get('key-mode').textContent = card.label
+    }
+    get('pin-setting').hidden = key !== 'pinned'
+    get('pin').value = data.plan.at
+    const limit = key === 'rotating' && data.truncated ? ' Search limit reached. A better rotation may exist.' : ''
+    get('explain').textContent = modes.find(item=>item[0]===key)[2]+limit
+    const ready = !!data[key]
+    get('unavailable').hidden = ready
+    get('chart-key').hidden = get('series-actions').hidden = get('weekly-table').hidden = !ready
+    get('series-copy').disabled = get('series-ics').disabled = !ready
+    get('more').disabled = data.plan.people.length === controls.max
+    if (!ready) return unavailable(data,key)
+    compare(data,key)
+    localTable(data,key,ampm,nights)
+  }
+}
+;
+// app/repair.mjs
+// Keep the original appointments visible, even when one date has no solution.
+// An incomplete proposal can be inspected but never copied or downloaded.
+function repairPanel(doc, {el, icon, max, onEdit, onStarts, onShorter}) {
+  const get = id => doc.getElementById(id)
+  const dates = get('review-dates')
+  const dialog = get('confirmed')
+  const inputs = get('originals')
+  let data, weeks, index, ampm
+  const duration = slot => (slot.end-slot.start)/MINUTE
+  const localRange = ({from,to}, proposed) => {
+    const range = el('td',proposed ? 'proposed' : '')
+    range.append(el('b','',time(from.wall,ampm)+' – '+time(to.wall,ampm)))
+    const changed = from.offset !== to.offset ? ' → '+offset(to.offset) : ''
+    const crossed = from.midnight !== to.midnight ? ' → '+readable(to.midnight) : ''
+    range.append(el('small','',readable(from.midnight)+crossed+' · '+offset(from.offset)+changed))
+    return range
+  }
+
+  function personRow(row, k, after) {
+    const tr = el('tr')
+    const person = el('th')
+    person.scope = 'row'
+    const button = el('button','location')
+    button.setAttribute('aria-label','Edit '+row.person.label)
+    button.title = row.person.zone+' · '+row.person.start+'–'+row.person.end
+    button.onclick = ()=>onEdit(k)
+    button.append(el('span','',row.person.label),icon('edit'))
+    person.append(button)
+    const reason = []
+    if (row.busy) reason.push('Busy')
+    if (row.outside) reason.push(row.outside+' min outside shift')
+    const before = localRange(row,false)
+    if (reason.length) {
+      before.classList.add('clash')
+      person.append(el('small','clash',reason.join(' · ')))
+    }
+    tr.append(person,before,after ? localRange(after.rows[k],true) : el('td','no-fit','No opening'))
+    return tr
+  }
+
+  function inspect(i) {
+    index = i
+    const {before,after,issue} = weeks[i]
+    for (const [k,button] of [...dates.children].entries()) button.setAttribute('aria-pressed',k === i)
+    get('review-day').textContent = 'Week '+(i+1)+' of '+data.weeks+' · '+readable(before.start)+', '+isoDay(before.start).slice(0,4)
+    const title = get('review-time')
+    title.replaceChildren(el('span','',before.at))
+    let reason = 'This meeting still fits everyone’s working hours and avoids all busy blocks.'
+    if (issue) {
+      const busy = before.rows.filter(row=>row.busy).map(row=>row.person.label)
+      const outside = before.rows.filter(row=>row.outside).map(row=>row.person.label)
+      const reasons = []
+      const block = busy.length === 1 && data.plan.people.find(p=>p.label===busy[0]).busy.find(b=>
+        Date.parse(b.start)<before.end && Date.parse(b.end)>before.start)
+      if (block && isoDay(block.start) === issue.date && isoDay(block.end) === issue.date) {
+        const clock = value=>value.slice(11,-1).replace(/\.000$/, '').replace(/:00$/, '')
+        reasons.push(busy[0]+' is busy from '+clock(block.start)+' to '+clock(block.end)+' UTC.')
+      } else if (busy.length) reasons.push('Busy at the confirmed time in '+busy.join(', ')+'.')
+      if (outside.length) reasons.push('Outside working hours in '+outside.join(', ')+'.')
+      if (!after) reasons.push('No '+data.plan.duration+' min opening fits everyone on this UTC date.')
+      else {
+        if (after.at !== before.at) title.append(' → ',el('strong','',after.at))
+        reasons.push('This is the closest '+duration(after)+' min opening for everyone.')
+      }
+      reason = reasons.join(' ')
+    }
+    title.append(' UTC')
+    if (issue && after) {
+      const delta = issue.deltaMinutes
+      const shift = delta ? Math.abs(delta)+' min '+(delta>0 ? 'later' : 'earlier') : 'Same start'
+      const shorter = issue.shorter ? ' · '+duration(before)+' → '+duration(after)+' min' : ''
+      title.append(el('span','delta',shift+shorter))
+    } else title.append(el('span',after ? 'kept':'no-fit',after ? 'Unchanged':'Unresolved'))
+    get('review-reason').textContent = reason
+    get('impact-rows').replaceChildren(...before.rows.map((row,k)=>personRow(row,k,after)))
+  }
+
+  function dateButton({before,after,issue},i) {
+    const style = !after ? 'unresolved' : issue ? 'moved' : 'unchanged'
+    const button = el('button',style)
+    const label = el('span','',readable(before.start))
+    const start = el('strong','',after?.at ?? before.at)
+    const status = el('small')
+    const state = !after ? 'No fit' : !issue ? 'Kept' : issue.shorter ? duration(after)+' min' :
+      (issue.deltaMinutes>0 ? '+' : '−')+Math.abs(issue.deltaMinutes)+' min'
+    status.append(icon(!after ? 'busy-icon' : issue ? 'dial' : 'done'),state)
+    button.append(label,start,status)
+    button.setAttribute('aria-controls','local-impact')
+    button.onclick = ()=>inspect(i)
+    return button
+  }
+
+  function alternatives() {
+    const info = data.repairInfo
+    const n = info.failedDates.length
+    const approved = info.shortened > 0
+    const options = info.issues.filter(item=>item.shorter)
+    const canShorten = !!info.shorter && !approved
+    get('shorter').hidden = !n && !approved
+    get('try-shorter').hidden = !approved && !canShorten
+    get('try-shorter').textContent = approved ? 'Undo shortening' :
+      options.length === 1 ? 'Try '+options[0].shorter+' min' : 'Try shorter meetings'
+    get('try-shorter').onclick = ()=>onShorter(!approved)
+    if (n && !canShorten) {
+      const impossible = info.issues.filter(item=>!item.after && !item.shorter)
+      get('shorter-note').textContent = 'No shared opening on '+impossible.map(item=>item.date).join(', ')+
+        ' UTC. Check busy times or edit working hours before sharing.'
+    } else {
+      const labels = options.map(item=>readable(item.before.start)+' at '+item.suggestion.at+' UTC ('+item.shorter+' min)')
+      get('shorter-note').textContent = (approved ? 'Shortened only ' : 'Shorten only ')+labels.join(', ')+(approved ? '.' : '?')
+    }
+  }
+
+  function compare() {
+    const {kept,moved,failedDates,shortened,original} = data.repairInfo
+    const failed = failedDates.length
+    const title = [kept+' unchanged']
+    if (moved) title.push(moved+(shortened ? ' changed':' moved'))
+    if (failed) title.push(failed+' unresolved')
+    get('repair-title').textContent = title.join(' · ')
+    let note = 'Select a date to check local times.'
+    if (data.fixed && !data.fixed.conflicts) {
+      const at = data.fixed.slots[0].at
+      const count = original.filter(slot=>slot.at!==at).length
+      if (count > moved) note = 'Fixed UTC would move '+(count===data.weeks ? 'all ' : '')+
+        count+' meeting'+(count===1 ? '' : 's')+' to '+at+'.'
+    }
+    get('repair-compare').textContent = 'Weekly starts in UTC. '+note
+    get('change-title').textContent = failed ? 'Resolve every date to share changes' :
+      !moved ? 'No changes to share' : 'Share '+moved+' changed meeting'+(moved===1 ? '' : 's')
+    get('save-changes').disabled = get('copy-changes').disabled = !!failed || !moved
+  }
+
+  get('edit-starts').onclick = ()=>{
+    get('usual').value = weeks[0].before.at
+    inputs.replaceChildren(...weeks.map(({before})=>{
+      const label = el('label','bar',readable(before.start)+', '+isoDay(before.start).slice(0,4))
+      const field = el('select')
+      for (let i=0;i<DAY;i+=STEP) field.append(new Option(time(i)))
+      field.value = before.at
+      label.append(field)
+      return label
+    }))
+    dialog.showModal()
+  }
+  get('set-all').onclick = ()=>{
+    for (const field of inputs.querySelectorAll('select')) field.value = get('usual').value
+  }
+  get('confirmed-form').onsubmit = event=>{
+    event.preventDefault()
+    onStarts([...inputs.querySelectorAll('select')].map(field=>field.value))
+    dialog.close()
+  }
+  get('repair-add').onclick = ()=>onEdit(-1)
+
+  function render(next, format) {
+    const keepSelection = next === data
+    data = next
+    ampm = format
+    get('repair-format').textContent = ampm ? '12h':'24h'
+    get('repair-add').disabled = data.plan.people.length === max
+    const {original,issues} = data.repairInfo
+    weeks = original.map(before=>{
+      const issue = issues.find(entry=>entry.date===isoDay(before.start))
+      return {before,issue,after:issue ? issue.after : before}
+    })
+    compare()
+    dates.replaceChildren(...weeks.map(dateButton))
+    alternatives()
+    const failed = weeks.findIndex(week=>!week.after)
+    const moved = weeks.findIndex(week=>week.issue)
+    inspect(keepSelection ? index : failed>=0 ? failed : Math.max(0,moved))
+  }
+  return {render,current:()=>weeks[index].before}
+}
+;
+// app/main.mjs
+const $ = id => document.getElementById(id)
+const create = (tag, cls, value) => {
+  const el = document.createElement(tag)
+  if (cls) el.className = cls
+  if (value !== undefined) el.textContent = value
+  return el
+}
+function icon(ref) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  const use = document.createElementNS(ns, 'use')
+  svg.setAttribute('aria-hidden', 'true')
+  use.setAttribute('href','#' + ref)
+  svg.append(use)
+  return svg
+}
+const weekdaysOnly = [1,2,3,4,5]
+const daily = DAY * MINUTE
+const sizeOfDay = DAY / STEP
+const tomorrow = new Date(Date.now() + daily)
+while (!weekdaysOnly.includes(tomorrow.getUTCDay())) tomorrow.setUTCDate(tomorrow.getUTCDate()+1)
+const sample = {
+  title:'Design review', date:isoDay(tomorrow), duration:60, people:[
+    {label:'New York',zone:'America/New_York',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'London',zone:'Europe/London',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'Helsinki',zone:'Europe/Helsinki',start:'10:00',end:'19:00',days:weekdaysOnly}
+  ]
+}
+let board, slot, editing, ampm = false, notification
+const localTime = n => time(n, ampm)
+let schedule = null, repeatPlan = null
+let strategy = 'rotating'
+const snapshot = () => ({
+  ...board.plan, at:slot.at,
+  ...(schedule ? {repeat:{...repeatPlan,strategy}} : {})
+})
+const tracks = []
+const pct = n => n * 100 / sizeOfDay + '%'
+
+function notify(text) {
+  clearTimeout(notification)
+  $('toast').textContent = text
+  $('toast').hidden = false
+  notification = setTimeout(() => { $('toast').hidden = true }, 4200)
+}
+function display(input) {
+  const repeat = repetition(input)
+  const next = build(input?.at === undefined && repeat?.starts ? {...input,at:repeat.starts[0]} : input)
+  // Keep a blocked pin visible for inspection. Never silently replace it with
+  // a different meeting. If the entire day is blocked, inspect midnight.
+  const inspect = next.chosen ?? next.slots.find(s=>s.at===next.plan.at) ?? next.slots[0]
+  const weekly = repeat ? series({...next.plan,at:inspect.at,repeat},repeat.weeks) : null
+  schedule = weekly
+  repeatPlan = repeat
+  strategy = repeat?.strategy ?? 'rotating'
+  const repair = strategy === 'repair'
+  $('once').setAttribute('aria-pressed',!weekly)
+  $('weekly').setAttribute('aria-pressed',!!weekly && !repair)
+  $('repair-mode').setAttribute('aria-pressed',repair)
+  $('recurring').hidden = !weekly || repair
+  $('repairs').hidden = $('repair-import').hidden = !repair
+  $('length').hidden = !weekly
+  $('single').hidden = !!weekly
+  $('demos').hidden = input !== sample
+  privacy(renderBusy(next, weekly))
+  if (repair) $('busy-report').hidden = true
+  if (weekly) $('weeks').value = weekly.weeks
+  board = next
+  $('warning').hidden = true
+  const {plan, base, picks} = board
+  $('title').textContent = plan.title
+  $('day').textContent = readable(base) + ', ' + plan.date.slice(0,4)
+  $('prev').disabled = plan.date === FIRST
+  $('date').max = weekly ? isoDay(Date.parse(LAST) - (weekly.weeks-1)*7*daily) : LAST
+  $('next').disabled = $('best').disabled = plan.date === $('date').max
+  $('date').value = plan.date
+  $('duration').value = plan.duration
+  $('add').disabled = plan.people.length === MAX_PEOPLE
+  $('rows').replaceChildren()
+  tracks.length = 0
+  plan.people.forEach(row)
+  $('suggest').textContent = !picks.length ? 'No open starts on this date' : picks[0].conflicts ? 'Closest fits' : 'Suggested starts'
+  $('picks').replaceChildren(...picks.map(s => {
+    const el = create('button', '', s.at + ' UTC')
+    el.onclick = () => select(s)
+    return el
+  }))
+  select(inspect)
+  if (repair) {
+    $('series-copy').disabled = $('series-ics').disabled = true
+    repairs.render(schedule,ampm)
+  } else if (weekly) renderSeries(weekly,strategy,ampm)
+}
+// Changes to constraints rerank suggestions. Changing the title or time
+// format alone should never move a manually selected meeting.
+function revise(changes) {
+  const input = schedule ? snapshot() : {...board.plan,at:undefined}
+  // New constraints can change which dates need shorter meetings. Ask again.
+  if (input.repeat) delete input.repeat.allowShorter
+  display({...input,...changes})
+}
+function refocusCity(k) {
+  $(strategy === 'repair' ? 'impact-rows' : schedule ? 'bars':'rows').querySelectorAll('.location')[k].focus()
+}
+function row(p, k) {
+  const cells = board.clocks[k]
+  const container = create('div','grid row')
+  const edit = create('button','location')
+  edit.setAttribute('aria-label','Edit ' + p.label)
+  edit.title = p.zone + ' · ' + p.start + '–' + p.end
+  edit.onclick = () => editor(k)
+  const label = create('span','',p.label)
+  const info = create('small')
+  label.append(info)
+  edit.append(label, icon('edit'))
+  const strip = create('div','track')
+  strip.tabIndex = 0
+  strip.setAttribute('role','slider')
+  strip.setAttribute('aria-label','UTC start for ' + p.label)
+  strip.setAttribute('aria-valuemin','0')
+  strip.setAttribute('aria-valuemax',sizeOfDay-1)
+  // Consecutive slices are coalesced, including across a skipped local hour.
+  for (let i=0; i<sizeOfDay;) {
+    const busy = cells[i].busy
+    if (!busy && cells[i].cost === null) { i++; continue }
+    const begin = i
+    while (i<sizeOfDay && cells[i].busy===busy && (busy || cells[i].cost !== null)) i++
+    const span = create('span',busy ? 'shift busy' : 'shift')
+    span.style.left = pct(begin)
+    span.style.width = pct(i-begin)
+    strip.append(span)
+  }
+  const selection = create('span','selection')
+  strip.append(selection)
+  function target(event) {
+    const bounds = strip.getBoundingClientRect()
+    const n = Math.floor((event.clientX-bounds.left)*sizeOfDay/bounds.width)
+    return board.slots[Math.max(0,Math.min(sizeOfDay-1,n))]
+  }
+  // A vertical swipe should scroll the page without choosing a time.
+  let touchStart = null
+  strip.onpointerdown = ev => {
+    if (!ev.isPrimary) return
+    if (ev.button !== 0) return
+    strip.setPointerCapture(ev.pointerId)
+    if (ev.pointerType === 'touch') touchStart = {x:ev.clientX,y:ev.clientY}
+    else select(target(ev))
+  }
+  strip.onpointermove = ev => {
+    if (!ev.isPrimary) return
+    if (touchStart) {
+      const dx = Math.abs(ev.clientX - touchStart.x)
+      if (dx < 7 || dx < Math.abs(ev.clientY - touchStart.y)) return
+      touchStart = null
+    }
+    const hover = target(ev)
+    strip.title = hover.at + ' UTC · ' + p.label + ' ' + localTime(cells[hover.i].wall) +
+      (hover.rows[k].busy ? ' · overlaps busy time' : '')
+    if (strip.hasPointerCapture(ev.pointerId) && slot.i !== hover.i) select(hover)
+  }
+  strip.onpointercancel = () => { touchStart = null }
+  strip.onpointerup = ev => {
+    if (ev.isPrimary && touchStart && Math.abs(ev.clientY-touchStart.y)<7) select(target(ev))
+    touchStart = null
+  }
+  strip.onkeydown = ev => {
+    const moves = {ArrowRight:1,ArrowUp:1,ArrowDown:-1,ArrowLeft:-1,PageUp:4,PageDown:-4,Home:-slot.i,End:sizeOfDay-1-slot.i}
+    if (!Object.hasOwn(moves,ev.key)) return
+    ev.preventDefault()
+    select(board.slots[Math.min(sizeOfDay-1,Math.max(0,slot.i+moves[ev.key]))])
+  }
+  const times = create('div','meeting')
+  tracks.push({info, strip, selection, times})
+  container.append(edit, strip, times)
+  $('rows').append(container)
+}
+function select(s) {
+  slot = s
+  const count = board.plan.duration / STEP
+  const cut = Math.min(count,sizeOfDay-s.i)
+  for (const [k, r] of s.rows.entries()) {
+    const {info,strip,selection,times} = tracks[k]
+    const {from,to,outside,busy} = r
+    info.textContent = offset(from.offset) + (from.offset === to.offset ? '' : ' → ' + offset(to.offset))
+    selection.style.left = pct(s.i)
+    selection.style.width = pct(cut)
+    selection.classList.toggle('end',cut < count)
+    strip.setAttribute('aria-valuenow',s.i)
+    times.classList.toggle('late',outside > 0)
+    times.classList.toggle('blocked',busy)
+    selection.classList.toggle('blocked',busy)
+    const dateSpan = readable(from.midnight) + (to.midnight !== from.midnight ? ' → ' + readable(to.midnight) : '')
+    times.replaceChildren(localTime(from.wall) + ' – ' + localTime(to.wall),
+      create('small','', dateSpan + (busy ? ' · Busy' : '') + (outside ? ' · ' + outside + ' min outside' : '')))
+    strip.setAttribute('aria-valuetext',[s.at + ' UTC',info.textContent,localTime(from.wall) + ' to ' + localTime(to.wall),times.lastChild.textContent].join(', '))
+  }
+  $('at').value = s.at
+  const center = s.i + cut/2
+  const w = $('ticks').clientWidth
+  const x = Math.min(w-35, Math.max(35,center*w/sizeOfDay))
+  $('marker').style.left = x + 'px'
+  $('marker').textContent = s.at + ' UTC'
+  $('ticks').replaceChildren()
+  for (let h=0; h<=24; h+= w<460 ? 4 : 3) {
+    if (Math.abs(h*w/24-x)<55) continue
+    const tick = create('span','',pad(h))
+    tick.style.left = h*100/24+'%'
+    $('ticks').append(tick)
+  }
+  ;[...$('picks').children].forEach((el,k)=>{
+    const on = s.i === board.picks[k].i
+    el.classList.toggle('selected',on)
+    el.setAttribute('aria-pressed',on)
+  })
+  const n = s.rows.length
+  const busy = s.rows.filter(r=>r.busy).map(r=>r.person.label)
+  const status = s.blocked ? 'Blocked by busy time · ' + busy.join(', ') :
+    s.conflicts ? s.conflicts + ' of ' + n + ' outside working hours' :
+    n === 1 ? 'Within working hours' : 'All ' + n + ' locations available'
+  $('status').replaceChildren(icon(s.blocked ? 'busy-icon' : s.conflicts ? 'dial' : 'done'),status)
+  $('status').closest('.result').classList.toggle('conflict',!!s.conflicts)
+  $('status').closest('.result').classList.toggle('blocked',s.blocked)
+  $('times').disabled = $('ics').disabled = s.blocked
+  $('range').textContent = s.at + ' – ' + time(s.i*STEP+board.plan.duration) + ' UTC'
+  const finish = isoDay(s.end) !== board.plan.date ? ' → ' + readable(s.end) : ''
+  const extra = s.blocked ? (board.picks.length ? ' · Choose an open start to export.' :
+    ' · Try another date, shorten the meeting or edit busy time.') :
+    s.conflicts ? ' · ' + s.lost + ' min outside across schedules' : ''
+  $('detail').textContent = readable(s.start) + finish + ' · ' + board.plan.duration + ' min' + extra
+}
+function editor(k) {
+  const p = board.plan.people[k] ?? {zone:'',label:'',start:'09:00',end:'17:00',days:weekdaysOnly}
+  editing = k
+  $('person-busy').hidden = !(p.busy?.length || p.calendarRange)
+  $('person-title').textContent = k < 0 ? 'Add location' : 'Edit location'
+  $('remove').hidden = k < 0 || board.plan.people.length === 1
+  $('zone').value = p.zone
+  $('name').value = p.label
+  suggestedName = ''
+  $('start').value = p.start
+  $('end').value = p.end
+  $('issue').textContent = ''
+  for (const box of $('week').querySelectorAll('input')) box.checked = p.days.includes(Number(box.value))
+  $('person').showModal()
+  $('zone').select()
+}
+const known = Intl.supportedValuesOf?.('timeZone') ?? []
+const zones = new Set(['UTC', ...known, ...sample.people.map(p=>p.zone), 'Asia/Tokyo','Asia/Kolkata','Europe/Kyiv','America/Los_Angeles','Australia/Sydney'])
+for (const name of zones) $('zones').append(new Option(name,name))
+for (const k of [1,2,3,4,5,6,0]) {
+  const el = create('label')
+  const box = create('input')
+  box.type = 'checkbox'
+  box.value = k
+  el.append(box,create('span','',WEEK[k]))
+  $('week').append(el)
+}
+let suggestedName = ''
+$('zone').oninput = () => {
+  if (!zones.has($('zone').value) || ($('name').value && $('name').value !== suggestedName)) return
+  suggestedName = $('zone').value.split('/').pop().replaceAll('_',' ')
+  $('name').value = suggestedName
+}
+$('schedule').onsubmit = event => {
+  event.preventDefault()
+  const people = [...board.plan.people]
+  people[editing < 0 ? people.length : editing] = {
+    ...people[editing], label:$('name').value, zone:$('zone').value.trim(), start:$('start').value, end:$('end').value,
+    days:[...$('week').querySelectorAll('input:checked')].map(el=>Number(el.value))
+  }
+  try {
+    revise({people})
+    $('person').close()
+    refocusCity(editing < 0 ? people.length-1 : editing)
+  } catch(e) { $('issue').textContent = e.message }
+}
+$('remove').onclick = () => {
+  revise({people:board.plan.people.filter((_,k)=>k!==editing)})
+  $('person').close()
+  refocusCity(Math.min(board.plan.people.length-1, editing))
+}
+$('add').onclick = () => editor(-1)
+$('help').onclick = () => $('guide').showModal()
+for (const el of document.querySelectorAll('[data-close]')) el.onclick = () => el.closest('dialog').close()
+$('rename').onclick = () => {
+  $('meeting').setCustomValidity('')
+  $('meeting').value = board.plan.title
+  $('name-dialog').showModal()
+  $('meeting').select()
+}
+$('naming').onsubmit = event => {
+  event.preventDefault()
+  try {
+    display({...snapshot(), title:$('meeting').value})
+    $('name-dialog').close()
+  } catch(e) { $('meeting').setCustomValidity(e.message); $('meeting').reportValidity() }
+}
+$('meeting').oninput = () => $('meeting').setCustomValidity('')
+$('format').textContent = '24h'
+$('repair-format').onclick = $('series-format').onclick = $('format').onclick = () => {
+  ampm = !ampm
+  $('format').textContent = ampm ? '12h' : '24h'
+  select(slot)
+  if (strategy === 'repair') repairs.render(schedule,ampm)
+  else if (schedule) renderSeries(schedule,strategy,ampm)
+}
+for (const duration of DURATIONS) $('duration').append(new Option(duration + ' min',duration))
+$('duration').onchange = () => revise({duration:Number($('duration').value)})
+for (let i=0;i<sizeOfDay;i++) $('at').append(new Option(time(i*STEP)))
+$('at').onchange = () => select(board.slots[$('at').selectedIndex])
+$('date').min = FIRST
+$('date').max = LAST
+$('date').onchange = () => {
+  if ($('date').validity.valid) revise({date:$('date').value})
+}
+$('date').onblur = () => { if (!$('date').validity.valid) $('date').value = board.plan.date }
+$('prev').onclick = () => revise({date:isoDay(board.base - daily)})
+$('next').onclick = () => revise({date:isoDay(board.base + daily)})
+$('best').onclick = () => {
+  const dates = Array.from({length:14},(_,i)=>isoDay(board.base+(i+1)*daily)).filter(d=>d<=LAST)
+  const options = buildDates({...board.plan,at:undefined}, dates)
+  const next = options.find(b=>b.chosen?.conflicts === 0)
+  if (next) { display(next.plan); return }
+  notify('No full overlap found in the next 14 days within the supported date range.')
+}
+
+function download(name, type, value) {
+  const a = create('a')
+  a.href = URL.createObjectURL(new Blob([value],{type}))
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text)
+    notify(message)
+  } catch {
+    $('buffer').value = text
+    $('manual').showModal()
+    $('buffer').select()
+  }
+}
+$('save').onclick = () => download('slotweave.json','application/json',JSON.stringify(snapshot(),null,2))
+$('open').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const file = $('file').files[0]
+  if (!file) return
+  $('file').value = ''
+  try {
+    if (file.size > MAX_PLAN_BYTES) throw Error('Use a JSON plan no larger than ' + MAX_PLAN_BYTES/1048576 + ' MiB.')
+    display(JSON.parse(await file.text()))
+    notify('Plan opened')
+  } catch(e) { notify('Could not open this plan. ' + (e instanceof SyntaxError ? 'Invalid JSON.' : e.message)) }
+}
+// On narrow screens the calendar warning can be above the visible area.
+// Bring it back into view before copying or exporting an unchecked meeting.
+function coverageReviewed() {
+  if ($('coverage').hidden) return true
+  $('reimport').focus()
+  $('coverage').scrollIntoView({block:'center'})
+  return false
+}
+$('times').onclick = () => {
+  if (coverageReviewed()) copyText(summary(board.plan,slot),'Copied the meeting and local times')
+}
+$('ics').onclick = $('series-ics').onclick = () => {
+  if (strategy === 'repair' || !coverageReviewed()) return
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('')
+  const selection = schedule ? schedule[strategy].slots : slot
+  const name = (schedule ? 'series-' : 'meeting-')+board.plan.date+'.ics'
+  download(name,'text/calendar;charset=utf-8',calendar(board.plan,selection,id))
+}
+// Never put local paths or loopback addresses on the clipboard.
+if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+  $('share').replaceChildren(icon('copy'),'Copy plan')
+  $('share').title = 'Copy JSON for another Slotweave user'
+  $('share').onclick = () => copyText(JSON.stringify(snapshot(),null,2),'Copied JSON with names and schedules')
+} else {
+  $('share').title = 'Copy a link containing the names and schedules'
+  $('share').onclick = () => copyText(location.origin + location.pathname + encode(snapshot()),'Copied link with names and schedules')
+}
+const shareTitle = $('share').title
+const shareLabel = [...$('share').childNodes]
+const privacyNote = $('privacy').textContent
+function privacy(active) {
+  $('share').disabled = active
+  $('share').title = active ? 'This plan contains private calendar data. Copy the meeting times instead.' : shareTitle
+  if (active) $('share').replaceChildren(icon('lock'),'Private')
+  else $('share').replaceChildren(...shareLabel)
+  $('privacy').textContent = active ? 'Plan sharing is off. Save JSON includes busy times and calendar ranges.' : privacyNote
+}
+const renderBusy = busyPanel(document,{
+  el:create, icon, currentSlot:()=>strategy === 'repair' ? repairs.current() : schedule?.[strategy]?.slots[0] ?? slot,
+  apply:people=>revise({people})
+})
+const repairs = repairPanel(document,{
+  el:create, icon, max:MAX_PEOPLE, onEdit:editor,
+  onStarts(starts) {
+    const repeat = {weeks:schedule.weeks,strategy}
+    if (starts.some(at=>at!==starts[0])) repeat.starts = starts
+    display({...snapshot(),at:starts[0],repeat})
+  },
+  onShorter(allow) {
+    const input = snapshot()
+    if (allow) input.repeat.allowShorter = true
+    else delete input.repeat.allowShorter
+    display(input)
+  }
+})
+const renderSeries = weeklyPanel(document,{
+  el:create,icon,max:MAX_PEOPLE,onEdit:editor,
+  onMode(key) {
+    strategy = key
+    renderSeries(schedule,key,ampm)
+  }
+})
+for (let n=2; n<=MAX_WEEKS; n++) $('weeks').append(new Option(n+' weeks',n))
+for (let i=0; i<sizeOfDay; i++) {
+  $('pin').append(new Option(time(i*STEP)))
+  $('usual').append(new Option(time(i*STEP)))
+}
+$('weeks').value = 6
+function showSeries(mode) {
+  const weeks = Number($('weeks').value)
+  const repeat = {...repeatPlan,weeks,strategy:mode}
+  // Keep the original appointments while comparing alternatives, including
+  // when a user tests a different pin before returning to the repair.
+  if (schedule && !repeat.starts && mode !== strategy) {
+    const starts = strategy === 'repair' ? schedule.repairInfo.original : schedule[strategy]?.slots
+    if (starts) repeat.starts = starts.map(s=>s.at)
+  }
+  if (repeatPlan && repeatPlan.weeks !== weeks) {
+    delete repeat.allowShorter
+    if (repeat.starts) repeat.starts = Array.from({length:weeks},(_,i)=>repeat.starts[i] ?? slot.at)
+  }
+  try { display({...snapshot(),repeat}) }
+  catch (e) {
+    if (schedule) $('weeks').value = schedule.weeks
+    notify(e.message)
+  }
+}
+$('weekly').onclick = () => showSeries(strategy === 'repair' ? 'rotating' : strategy)
+$('repair-mode').onclick = () => showSeries('repair')
+$('weeks').onchange = () => showSeries(strategy)
+$('once').onclick = () => {
+  const previous = repeatPlan
+  display({...snapshot(),repeat:undefined})
+  repeatPlan = previous
+}
+$('more').onclick = () => editor(-1)
+$('pin').onchange = () => revise({at:$('pin').value})
+$('series-copy').onclick = () => {
+  if (!coverageReviewed()) return
+  const text = schedule[strategy].slots.map(s => summary({...board.plan,date:isoDay(s.start)},s)).join('\n\n')
+  copyText(text,'Copied '+schedule.weeks+' meetings with local times')
+}
+$('save-changes').onclick = $('copy-changes').onclick = event => {
+  if (!schedule?.repair || !schedule.repairInfo.moved || !coverageReviewed()) return
+  const text = changeSummary(schedule.plan,schedule.repairInfo)
+  if (event.currentTarget === $('save-changes'))
+    download('changes-'+board.plan.date+'.txt','text/plain;charset=utf-8',text)
+  else copyText(text,'Copied only the changed meetings with local times')
+}
+const repairDemo = {
+  ...sample, date:'2026-06-03', at:'14:00', repeat:{weeks:6,strategy:'repair'},
+  people:sample.people.map((person,i)=>i ? person : {
+    ...person,busy:[{start:'2026-06-24T14:00Z',end:'2026-06-24T14:15Z'}]
+  })
+}
+$('try-repair').onclick = () => { location.hash = 'repair' }
+$('try-busy').onclick = () => {
+  const windows = [['13:00','14:00'],['15:00','16:15'],['11:00','12:30']]
+  const date = '2026-06-03'
+  const people = sample.people.map((person,i)=>{
+    const [start,end] = windows[i].map(t=>date+'T'+t+'Z')
+    return {...person,busy:[{start,end}]}
+  })
+  display({...sample,date,people})
+}
+$('try').onclick = () => display({
+  title:'Weekly design review', date:'2026-03-04', duration:60,
+  repeat:{weeks:6,strategy:'rotating'},
+  people:[
+    {label:'Los Angeles',zone:'America/Los_Angeles',start:'08:00',end:'18:00',days:weekdaysOnly},
+    {label:'Madrid',zone:'Europe/Madrid',start:'09:00',end:'18:00',days:weekdaysOnly},
+    {label:'Tokyo',zone:'Asia/Tokyo',start:'09:00',end:'19:00',days:weekdaysOnly}
+  ]
+})
+function loadPlan() {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  try { display(location.hash === '#repair' ? repairDemo : location.hash ? decode(location.hash) : sample) }
+  catch {
+    if (!board) display(sample)
+    $('warning').textContent = 'Could not load this link. The plan below is unchanged. Try opening a JSON plan instead.'
+    $('warning').hidden = false
+  }
+}
+window.addEventListener('hashchange', loadPlan)
+window.addEventListener('resize', () => select(slot))
+loadPlan()
+})();
+</script>
+</body>
+</html>
