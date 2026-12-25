@@ -40,12 +40,25 @@ This example saves its weekly settings in `"repeat": {"weeks": 6, "strategy": "r
 | `fixed` | Finds one UTC start time for the full series, prioritizing fewer conflicts, then fewer minutes outside hours. Local times can change. |
 | `naive` | Takes each week's first single-meeting suggestion independently. |
 | `pinned` | Uses the plan's explicit `at` time in UTC every week. Requires `at`. |
+| `repair` | Keeps every confirmed time that still fits. Moves each conflict to the nearest opening within all shifts on the same UTC date. Requires `at` or `repeat.starts`. |
 
 The flags `--weeks` and `--strategy` override the corresponding saved fields individually. Without a saved or explicit strategy, a series defaults to `pinned` if `at` is present and `rotating` otherwise. The text report marks the selected strategy and lists every occurrence with local dates and UTC offsets. The calendar contains a separate event for each selected occurrence.
 
 In this example, independent weekly choices put all 360 minutes outside working hours on one office. Rotation gives each office 120 minutes, including a 02:00 start in Madrid. Choosing `daytime` eliminates all 360 night minutes, but doubles time outside shifts to 720 person-minutes. The new totals are 360 for Los Angeles, 60 for Madrid and 300 for Tokyo.
 
 **Check local calendar dates before exporting.** The March 4 daytime meeting begins at 05:00 UTC. In Los Angeles that means 21:00 on March 3. Clock changes can shift this difference during the series.
+
+## Repair confirmed meetings
+
+```sh
+node scripts/plan.mjs examples/repair.json --json
+node scripts/plan.mjs examples/repair.json --changes-only
+node scripts/plan.mjs examples/repair.json --changes-only --ics changes.ics
+```
+
+The [repair walkthrough](repair.md) keeps five Wednesdays at 14:00 UTC and moves June 24 to 14:15 UTC. Use `--changes-only` to share a plain-text notice and limit an optional calendar export to replacement events. These have fresh IDs. Update your original appointments to avoid duplicates. Use `--json` separately for the full organizer's report, which can reveal who was busy.
+
+If a date has no full-length opening, the CLI reports any shorter option. Add `--allow-shorter` to shorten only the dates that need it. Both flags require the repair strategy. A date with no shared opening at any supported duration prevents export.
 
 ## Input
 
@@ -76,6 +89,8 @@ Supply one UTF-8 JSON object of up to 16 MiB per invocation. Use `-` to read it 
 | `duration` | Elapsed minutes, one of 15, 30, 45, 60, 90, 120 or 180 |
 | `at` | Optional UTC start. Omit for automatic selection. |
 | `repeat` | Optional weekly settings from the planner. Include both an integer `weeks` and a `strategy` from the table above. |
+| `repeat.starts` | Optional array of confirmed UTC times, one per week. Overrides `at` for repair only. When overriding `--weeks` for repair, supply a matching number of starts. |
+| `repeat.allowShorter` | Optional boolean. Set to `true` to let repair shorten meetings that cannot fit at the requested duration. |
 | `people` | Array of 1–12 schedules |
 | `label` | Unique name per schedule, 1–35 characters. Matching ignores case and surrounding spaces. |
 | `zone` | Time zone recognized by the local runtime, such as `Europe/London` |
@@ -102,7 +117,9 @@ For one meeting, `--json` writes one object with `title`, `date`, `duration`, `b
 - Each entry in the slot's `people` array includes `label`, `zone`, `outsideMinutes` and local `start` and `end` objects. Each local time has a `date`, `time` and signed `offsetMinutes` east of UTC. In [the clock change example](../examples/dst.json), both New York clocks read 01:30, but the offset changes from −240 to −300 minutes.
 - The [night shift](../examples/night-shift.json) starts on Friday in Dublin and ends on Saturday. The [date line example](../examples/date-line.json) shows two offices with matching clock times a calendar day apart.
 
-For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated`, `comparison` and `unavailable`. Only feasible strategies appear in `comparison`. The `unavailable` object explains which strategies busy blocks ruled out. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
+For a weekly series, `chosen` becomes an array of slots in chronological order. The report also includes `weeks`, `strategy`, `truncated`, `comparison` and `unavailable`. Only feasible strategies appear in `comparison`. The `unavailable` object explains which strategies bookings or shift constraints ruled out. A true `truncated` means the rotation search discarded some candidate schedules to stay within its limit. A better rotation may exist.
+
+For `--strategy repair`, the `repair` object reports `kept`, `moved` (all changed meetings, including any shortened in place), `shortened` and `minutesMoved` (sum of absolute start shifts). Each entry in `repair.issues` gives the UTC `date`, signed `deltaMinutes`, new `duration` in minutes and the `before` and `after` slots with local times. The `affected` array identifies each original conflict by `label`, `blocked` and `outsideMinutes`. The top-level `duration` is the requested length. Use each chosen slot's `start` and `end` for its actual length.
 
 Look up `comparison[strategy]` to get the selected totals. Each strategy's entry has the following fields.
 

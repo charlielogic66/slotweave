@@ -20,9 +20,9 @@ The numbers are cumulative time outside each city's working hours. Rotation shar
 - Amber cells have time outside a shift. Night minutes count only the portion outside shifts between midnight and 06:00 local. A meeting from 23:45 to 00:45 contributes up to 45 night minutes. A scheduled night shift counts as working time. The window may differ from a team member’s actual sleep hours.
 - **Copy series** includes local times and dates. Calendar export creates separate events. A JSON plan preserves the weekly settings for editing and re-evaluates time zone rules on opening.
 
-## How the five strategies work
+## How the weekly strategies work
 
-The first date is a UTC date. Each subsequent board starts seven UTC dates later. We recompute the [96 quarter-hour candidates](ranking.md) on every date. A participant may see a different local weekday, date or UTC offset. Every meeting lasts the requested number of elapsed minutes.
+The first date is a UTC date. Each subsequent board starts seven UTC dates later. We recompute the [96 quarter-hour candidates](ranking.md) on every date. A participant may see a different local weekday, date or UTC offset. Every meeting lasts the requested number of elapsed minutes unless you explicitly allow a shorter repair.
 
 | Strategy | Selection |
 | --- | --- |
@@ -31,6 +31,7 @@ The first date is a UTC date. Each subsequent board starts seven UTC dates later
 | Fixed UTC | Test every constant UTC start. Minimize total affected schedule occurrences, total minutes outside, largest cumulative burden, then sum of squared burdens. |
 | Pinned | Use your specified UTC start on every date. Keep it even when a better fit exists. |
 | Rotation | Keep each week's minimum affected count, then its minimum outside minutes at that count. Search the remaining assignments for a balanced series. |
+| [Repair series](repair.md) | Start from confirmed times. Keep each meeting that still fits and move only the conflicts to the nearest time inside every shift. |
 
 ### Rotation in detail
 

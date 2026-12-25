@@ -1,20 +1,39 @@
-import { offset, isoDay, time } from './clock.mjs'
+import { offset, isoDay, time, MINUTE } from './clock.mjs'
 
 function stamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') }
+function localRange({from,to}) {
+  const arrival = from.midnight === to.midnight ? '' : isoDay(to.midnight) + ' '
+  const change = from.offset === to.offset ? '' : ' → ' + offset(to.offset)
+  return isoDay(from.midnight) + ' ' + time(from.wall) + ' – ' + arrival + time(to.wall) +
+    ' (' + offset(from.offset) + change + ')'
+}
+
 export function labels(slot) {
   if (!slot || slot.blocked) throw Error('Choose an available start outside all busy blocks.')
-  return slot.rows.map(({person,from,to,outside}) => {
-    const day = isoDay(from.midnight)
-    const arrival = from.midnight === to.midnight ? '' : isoDay(to.midnight) + ' '
-    const change = from.offset === to.offset ? '' : ' → ' + offset(to.offset)
-    return person.label + ' · ' + day + ' ' + time(from.wall) + ' – ' + arrival + time(to.wall) +
-      ' (' + offset(from.offset) + change + ')' + (outside ? ' · ' + outside + ' min outside hours' : '')
-  })
+  return slot.rows.map(r => r.person.label + ' · ' + localRange(r) +
+    (r.outside ? ' · ' + r.outside + ' min outside hours' : ''))
 }
 export function summary(plan, slot) {
   const localLabels = labels(slot)
   return [plan.title + ' · ' + plan.duration + ' min',
     plan.date + ' ' + slot.at + ' UTC', '', ...localLabels].join('\n')
+}
+
+// Only the public time changes belong in an announcement. Private reasons
+// and unrelated meetings stay in the organizer's planner.
+export function changeSummary(plan,repairInfo) {
+  if (!repairInfo || repairInfo.failedDates.length) throw Error('Choose a complete repair before sharing changes.')
+  const {kept,moved,issues} = repairInfo
+  const lines = [plan.title + ' · ' + moved + ' changed · ' + kept + ' unchanged']
+  const utc = slot => slot.at + ' UTC (' + (slot.end-slot.start)/MINUTE + ' min)'
+  for (const {date,before,after} of issues) {
+    if (!after || after.blocked || after.conflicts) throw Error('Choose an available time within every shift.')
+    lines.push('',date + ' · ' + utc(before) + ' → ' + utc(after))
+    after.rows.forEach((r,k)=>{
+      lines.push(r.person.label + ' · ' + localRange(before.rows[k]) + ' → ' + localRange(r))
+    })
+  }
+  return lines.join('\n')
 }
 function escapeText(s) {
   return s.replace(/\\/g, '\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)

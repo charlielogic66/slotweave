@@ -1,0 +1,15 @@
+{
+  "title": "Design review",
+  "date": "2026-06-03",
+  "duration": 60,
+  "at": "14:00",
+  "repeat": { "weeks": 6, "strategy": "repair" },
+  "people": [
+    {
+      "label": "New York", "zone": "America/New_York", "start": "09:00", "end": "18:00", "days": [1, 2, 3, 4, 5],
+      "busy": [{ "start": "2026-06-24T14:00:00Z", "end": "2026-06-24T14:15:00Z" }]
+    },
+    { "label": "London", "zone": "Europe/London", "start": "09:00", "end": "18:00", "days": [1, 2, 3, 4, 5] },
+    { "label": "Helsinki", "zone": "Europe/Helsinki", "start": "10:00", "end": "19:00", "days": [1, 2, 3, 4, 5] }
+  ]
+}

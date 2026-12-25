@@ -65,7 +65,7 @@ These two calendars overlap in both weeks. The selected starts are 14:00 UTC bot
 ## When a start is unavailable
 
 - A blocked time stays visible for inspection. Copying meeting times and exporting events require an available start. In the CLI, remove a blocked `at` value to request automatic selection.
-- A week with no available starts prevents the entire series. Try another weekday, shorten the meeting or check the blocks. Slotweave never silently skips a date.
+- A week with no available starts prevents the entire series at the requested duration. [Repair series](repair.md) can offer a shorter meeting just on that date. Slotweave never silently skips a date.
 - **Fixed UTC** requires a common start on every date. **Pinned** requires the specified UTC time to be free every week. If the days have openings at different times, try Rotation, Weekly picks or Avoid nights.
 - The CLI writes diagnostics to standard error. An impossible selection or invalid input exits with status 1, writes no report and creates no calendar. A successful `--json` report includes `blockedCount`. Weekly reports give reasons for excluded strategies under `unavailable` and compare only feasible strategies. When the plan omits `at`, the comparison omits `pinned`. Working-hours conflicts remain separate under `conflicts`.
 

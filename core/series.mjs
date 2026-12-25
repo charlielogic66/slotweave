@@ -1,9 +1,10 @@
 // Weekly schedules use UTC date anchors. Rebuild each local clock on its
 // actual date so each office can enter and leave daylight saving independently.
-import { buildDates, distance, LAST } from './plan.mjs'
+import { buildDates, distance, DURATIONS, LAST, shorterStarts } from './plan.mjs'
 import { DAY, MINUTE, STEP, parseTime, utcDay, isoDay, local } from './clock.mjs'
 
 export const MAX_WEEKS = 16
+export const STRATEGIES = ['rotating','daytime','fixed','naive','pinned','repair']
 const MAX_STATES = 512
 const sumSquares = totals => totals.reduce((s,x) => s+x*x, 0)
 
@@ -146,16 +147,96 @@ function rotation(boards) {
   return {rotating:summarizeSeries(chosen.slots),truncated}
 }
 
+// Repair only allows in-shift starts. As a tie-break count all local
+// midnight–06:00 minutes here, including those on a scheduled night shift.
+function nearestStart(board,slots,before) {
+  let winner = null, rank
+  for (const slot of slots) {
+    if (slot.blocked || slot.conflicts) continue
+    const delta = Math.abs(slot.i-before.i)
+    if (rank && delta > rank[0]) continue
+    let night = 0
+    const size = (slot.end-slot.start)/(MINUTE*STEP)
+    for (const clock of board.clocks) {
+      for (let j=slot.i; j<slot.i+size; j++) if (clock[j].wall < 360) night += STEP
+    }
+    const score = [delta,night,slot.i]
+    if (!rank || compareRank(score,rank)<0) { winner = slot; rank = score }
+  }
+  return winner
+}
+
+function repairSettings(repeat,weeks) {
+  const {starts,allowShorter} = repeat ?? {}
+  const settings = {}
+  if (starts !== undefined) {
+    if (!Array.isArray(starts) || starts.length !== weeks)
+      throw Error('Provide one UTC start per week in repeat.starts.')
+    for (const start of starts) parseTime(start)
+    settings.starts = [...starts]
+  }
+  if (allowShorter !== undefined) {
+    if (typeof allowShorter !== 'boolean') throw Error('Use true or false for repeat.allowShorter.')
+    settings.allowShorter = allowShorter
+  }
+  return settings
+}
+
+// Each UTC date has its own independent set of feasible starts. Keeping
+// every valid booking minimizes the number of changes. Taking the nearest
+// feasible start on each remaining date minimizes total displacement.
+function repairSeries(boards,{starts,allowShorter}) {
+  const {at,duration} = boards[0].plan
+  if (!starts && at === undefined) return {repair:null,repairInfo:null}
+  const original = boards.map((board,k)=>board.slots[parseTime(starts?.[k] ?? at)/STEP])
+  const issues = [], failedDates = []
+  let moved = 0, minutesMoved = 0, shortened = 0, shorter = duration
+  const slots = boards.map((board,k)=>{
+    const before = original[k]
+    if (!before.blocked && !before.conflicts) return before
+    const date = board.plan.date
+    let after = nearestStart(board,board.slots,before)
+    let suggestion = null, length = null
+    if (!after) {
+      for (let i=DURATIONS.indexOf(duration)-1; i>=0; i--) {
+        suggestion = nearestStart(board,shorterStarts(board,DURATIONS[i]),before)
+        if (suggestion) { length = DURATIONS[i]; break }
+      }
+      shorter = Math.min(shorter,length ?? 0)
+      if (allowShorter && suggestion) {
+        after = suggestion
+        shortened++
+      }
+    }
+    const deltaMinutes = after ? (after.start-before.start)/MINUTE : null
+    issues.push({date,before,after,deltaMinutes,shorter:length,suggestion})
+    if (!after) failedDates.push(date)
+    else {
+      moved++
+      minutesMoved += Math.abs(deltaMinutes)
+    }
+    return after
+  })
+  const repairInfo = {
+    original,issues,failedDates,kept:boards.length-issues.length,moved,minutesMoved,shortened,
+    shorter:shorter && shorter < duration ? shorter : null
+  }
+  return {repair:failedDates.length ? null : summarizeSeries(slots),repairInfo}
+}
+
 export function repetition(input) {
   if (input?.repeat === undefined) return null
   const {weeks,strategy} = input.repeat ?? {}
   if (!Number.isInteger(weeks) || weeks<2 || weeks>MAX_WEEKS)
     throw Error('Choose 2–' + MAX_WEEKS + ' weeks.')
-  if (!['rotating','fixed','naive','pinned','daytime'].includes(strategy))
+  if (!STRATEGIES.includes(strategy))
     throw Error('Choose a valid weekly strategy.')
   if (strategy === 'pinned' && input.at === undefined)
     throw Error('Pinned meetings require an "at" time in the plan.')
-  return {weeks,strategy}
+  const settings = repairSettings(input.repeat,weeks)
+  if (strategy === 'repair' && input.at === undefined && !settings.starts)
+    throw Error('Repair requires an "at" time or repeat.starts for the confirmed meetings.')
+  return {weeks,strategy,...settings}
 }
 
 export function series(input,weeks) {
@@ -164,12 +245,13 @@ export function series(input,weeks) {
   const first = utcDay(input?.date)
   const dates = Array.from({length:weeks}, (_,k) => isoDay(first + k*7*DAY*MINUTE))
   if (dates[weeks-1]>LAST) throw Error('The last weekly meeting must start by ' + LAST + '.')
+  const settings = repairSettings(input.repeat,weeks)
   const boards = buildDates(input,dates)
   const plan = boards[0].plan
   const blockedDates = dates.filter((_,i)=>!boards[i].picks.length)
   const pinnedBlockedDates = dates.filter((_,i)=>plan.at !== undefined && !boards[i].chosen)
   const blockedCount = boards.reduce((n,b)=>n+b.blockedCount,0)
-  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount}
+  const info = {plan,weeks,blockedDates,pinnedBlockedDates,blockedCount,...repairSeries(boards,settings)}
   if (blockedDates.length) {
     return {...info,naive:null,pinned:null,fixed:null,daytime:null,rotating:null,truncated:false}
   }

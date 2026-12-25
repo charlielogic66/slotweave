@@ -136,9 +136,33 @@ function scoreDay(plan) {
       return { ...here, cost:distance(here,p), busy:busy[i] }
     })
   })
+  const slots = scoreStarts(plan,base,clocks)
+  const ranked = slots.filter(s=>!s.blocked).sort((a,b) => a.conflicts-b.conflicts || a.lost-b.lost ||
+    a.discomfort-b.discomfort || a.i-b.i)
+  const picks = []
+  for (const slot of ranked) {
+    if (picks.length && slot.conflicts > picks[0].conflicts) break
+    if (picks.every(x=>Math.abs(x.i-slot.i) >= Math.max(2,size))) picks.push(slot)
+    if (picks.length===3) break
+  }
+  const selected = plan.at === undefined ? picks[0] : slots[parseTime(plan.at)/STEP]
+  const chosen = selected && !selected.blocked ? selected : null
+  return {plan,base,clocks,slots,picks,chosen,blockedCount:slots.length-ranked.length}
+}
+
+// A shorter meeting uses a subset of the already checked clock and busy
+// cells. Avoid parsing calendars or doing time zone lookups again.
+export function shorterStarts(board,duration) {
+  if (!DURATIONS.includes(duration) || duration >= board.plan.duration)
+    throw Error('Choose a supported shorter duration.')
+  return scoreStarts({...board.plan,duration},board.base,board.clocks)
+}
+
+function scoreStarts(plan,base,clocks) {
+  const size = plan.duration/STEP
   // Keep private intervals out of individual meeting results.
   const people = plan.people.map(({busy, calendarRange, ...person}) => person)
-  const slots = Array.from({length: DAY/STEP}, (_,i) => {
+  return Array.from({length: DAY/STEP}, (_,i) => {
     let discomfort = 0
     const start = base + i*STEP*MINUTE
     const rows = people.map((p,k) => {
@@ -155,15 +179,4 @@ function scoreDay(plan) {
     const blocked = rows.some(r=>r.busy)
     return {i,start,end:start+plan.duration*MINUTE,at:time(i*STEP),rows,blocked,conflicts,lost,discomfort}
   })
-  const ranked = slots.filter(s=>!s.blocked).sort((a,b) => a.conflicts-b.conflicts || a.lost-b.lost ||
-    a.discomfort-b.discomfort || a.i-b.i)
-  const picks = []
-  for (const slot of ranked) {
-    if (picks.length && slot.conflicts > picks[0].conflicts) break
-    if (picks.every(x=>Math.abs(x.i-slot.i) >= Math.max(2,size))) picks.push(slot)
-    if (picks.length===3) break
-  }
-  const selected = plan.at === undefined ? picks[0] : slots[parseTime(plan.at)/STEP]
-  const chosen = selected && !selected.blocked ? selected : null
-  return {plan,base,clocks,slots,picks,chosen,blockedCount:slots.length-ranked.length}
 }

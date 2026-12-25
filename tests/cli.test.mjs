@@ -17,7 +17,7 @@ function run(args, input = '') {
 
 function calendarPath(t) {
   const dir = mkdtempSync(join(tmpdir(), 'slotweave-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }))
   return join(dir, 'team review.ics')
 }
 
@@ -307,4 +307,99 @@ test('invalid calendar input fails before export and uncovered calendar ranges w
   assert.equal(expanded.status, 0, expanded.stderr)
   assert.match(expanded.stderr, /New York misses part/)
   assert.equal(JSON.parse(expanded.stdout).chosen.length, 2)
+})
+
+test('repair reports the original clash and exports only changed events on request', t => {
+  const path = calendarPath(t)
+  const report = run(['examples/repair.json','--json'])
+  assert.equal(report.status,0,report.stderr)
+  const {strategy,comparison,repair,chosen} = JSON.parse(report.stdout)
+  assert.equal(strategy,'repair')
+  assert.deepEqual([repair.kept,repair.moved,repair.minutesMoved],[5,1,15])
+  assert.deepEqual(comparison.repair.starts,chosen.map(s=>s.at))
+  assert.equal(chosen[3].at,'14:15')
+  const [issue] = repair.issues
+  assert.deepEqual(issue.affected,[{label:'New York',blocked:true,outsideMinutes:0}])
+  assert.equal(issue.before.people[0].start.time,'10:00')
+  assert.equal(issue.after.people[0].start.time,'10:15')
+  const result = run(['examples/repair.json','--changes-only','--ics',path])
+  assert.equal(result.status,0,result.stderr)
+  const file = readFileSync(path,'utf8')
+  assert.match(result.stdout,/2026-06-24 .*14:00 UTC .*14:15 UTC/)
+  assert.equal(file.match(/BEGIN:VEVENT/g).length,1)
+  assert.match(file,/DTSTART:20260624T141500Z\r\nDTEND:20260624T151500Z/)
+  assert.doesNotMatch(file + result.stdout,/busy|blocked|20260603|2026-06-03|calendarRange/i)
+})
+
+test('calendar imports preserve irregular confirmed starts in a saved repair', () => {
+  const plan = JSON.parse(readFileSync(new URL('examples/design.json',root)))
+  plan.repeat = {weeks:3,strategy:'repair',starts:['14:45','13:00','13:15']}
+  const result = run(['-','--json','--busy','New York=examples/calendar.ics'],JSON.stringify(plan))
+  assert.equal(result.status,0,result.stderr)
+  const {repair,chosen} = JSON.parse(result.stdout)
+  assert.deepEqual(chosen.map(s=>s.at),['14:45','14:00','13:15'])
+  assert.equal(repair.moved,1)
+  assert.equal(repair.issues[0].deltaMinutes,60)
+  assert.doesNotMatch(result.stdout,/design-1@|studio booked|calendar\.ics|"busy"/i)
+})
+
+test('only explicit consent shortens a blocked date, and fully blocked dates still prevent export', t => {
+  const path = calendarPath(t)
+  const plan = JSON.parse(readFileSync(new URL('examples/repair.json',root)))
+  const args = ['-','--weeks','6','--strategy','repair','--ics',path]
+  delete plan.repeat
+  const input = (start,end) => {
+    plan.people[0].busy = [{start:'2026-06-24T'+start+'Z',end:'2026-06-24T'+end+'Z'}]
+    return JSON.stringify(plan)
+  }
+  const blocked = run([...args,'--allow-shorter'],input('13:00','16:00'))
+  assert.equal(blocked.status,1)
+  assert.match(blocked.stderr,/2026-06-24 .*even 15 min/)
+  assert.equal(existsSync(path),false)
+  const shorter = input('13:45','16:00')
+  const preview = run(args,shorter)
+  assert.equal(preview.status,1)
+  assert.equal(preview.stdout,'')
+  assert.match(preview.stderr,/2026-06-24 .*45 min .*13:00 UTC.*--allow-shorter/)
+  assert.equal(existsSync(path),false)
+  const approved = run([...args,'--allow-shorter','--json'],shorter)
+  assert.equal(approved.status,0,approved.stderr)
+  const {chosen,repair} = JSON.parse(approved.stdout)
+  assert.equal(repair.shortened,1)
+  assert.equal(repair.issues[0].duration,45)
+  assert.equal(chosen[3].end,'2026-06-24T13:45:00.000Z')
+  const file = readFileSync(path,'utf8')
+  assert.equal(file.match(/BEGIN:VEVENT/g).length,6)
+  assert.match(file,/DTSTART:20260624T130000Z\r\nDTEND:20260624T134500Z/)
+})
+
+test('repair flags require confirmed meetings and protect against unintended exports', t => {
+  const path = calendarPath(t)
+  for (const args of [
+    ['examples/design.json','--weeks','3','--strategy','repair'],
+    ['examples/repair.json','--strategy','fixed','--changes-only'],
+    ['examples/repair.json','--strategy','fixed','--allow-shorter'],
+    ['examples/repair.json','--changes-only','--json'],
+    ['examples/repair.json','--changes-only','--weeks','2']
+  ]) {
+    const result = run([...args,'--ics',path])
+    assert.equal(result.status,1,args.join(' '))
+    assert.equal(result.stdout,'')
+    assert.match(result.stderr,/requires an "at"|--changes-only|--allow-shorter|No meetings changed/)
+    assert.equal(existsSync(path),false)
+  }
+})
+
+test('a single short gap can rescue a date with zero full-length starts', () => {
+  const plan = JSON.parse(readFileSync(new URL('examples/repair.json',root)))
+  plan.people[0].busy = [
+    {start:'2026-06-24T00:00Z',end:'2026-06-24T14:00Z'},
+    {start:'2026-06-24T14:15Z',end:'2026-06-25T00:00Z'}
+  ]
+  const approved = run(['-','--allow-shorter','--json'],JSON.stringify(plan))
+  assert.equal(approved.status,0,approved.stderr)
+  const {repair,comparison,chosen} = JSON.parse(approved.stdout)
+  assert.deepEqual(Object.keys(comparison),['repair'])
+  assert.equal(repair.issues[0].deltaMinutes,0)
+  assert.equal(chosen[3].end,'2026-06-24T14:15:00.000Z')
 })

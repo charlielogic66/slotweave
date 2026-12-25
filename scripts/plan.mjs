@@ -2,23 +2,25 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { isoDay, time } from '../core/clock.mjs'
-import { calendar, labels, summary } from '../core/export.mjs'
+import { isoDay, time, MINUTE } from '../core/clock.mjs'
+import { calendar, changeSummary, labels, summary } from '../core/export.mjs'
 import { build, check, busyRange, MAX_BUSY, MAX_PLAN_BYTES } from '../core/plan.mjs'
 import { parseCalendar, MAX_CALENDAR_BYTES } from '../core/calendar.mjs'
-import { MAX_WEEKS, nightMinutes, repetition, series } from '../core/series.mjs'
+import { MAX_WEEKS, nightMinutes, repetition, series, STRATEGIES } from '../core/series.mjs'
 
-const strategies = ['rotating', 'daytime', 'fixed', 'naive', 'pinned']
 const help = `Slotweave • Schedule a meeting or compare weekly schedules.
 
-Usage: node scripts/plan.mjs PLAN.json [--busy LABEL=PATH] [--weeks N] [--strategy NAME] [--json] [--ics PATH]
+Usage: node scripts/plan.mjs PLAN.json [--busy LABEL=PATH] [--weeks N] [--strategy NAME]
+             [--allow-shorter] [--changes-only | --json] [--ics PATH]
 
   PLAN.json          Read one plan from a file, or use - for standard input.
   --busy LABEL=PATH  Add busy intervals from a local .ics file. Repeat for more files.
   --weeks N          Compare 2–${MAX_WEEKS} weekly meetings on the same UTC weekday.
-  --strategy NAME    Select rotating, daytime, fixed, naive or pinned.
+  --strategy NAME    Select rotating, daytime, fixed, naive, pinned or repair.
+  --allow-shorter    In repair, shorten only dates with no full-length fit.
+  --changes-only     In repair, list and export just the changes. Omit --json.
   --json             Print the selection and alternatives as JSON.
-  --ics PATH         Save the selected meeting or series to a new iCalendar file.
+  --ics PATH         Save new events to an iCalendar file. Existing meetings stay unchanged.
   -h, --help         Show this help.
 
 Use --weeks or the plan's "repeat" settings to start a series. Flags override
@@ -28,7 +30,8 @@ saved weekly settings. With no saved strategy, a series uses pinned when
   node scripts/plan.mjs examples/design.json
   node scripts/plan.mjs examples/design.json --busy "New York=examples/calendar.ics"
   node scripts/plan.mjs examples/dst.json --json --ics handoff.ics
-  node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating`
+  node scripts/plan.mjs examples/rotation.json --weeks 6 --strategy rotating
+  node scripts/plan.mjs examples/repair.json --changes-only --ics changes.ics`
 
 function readPlan(path) {
   const raw = readFileSync(path === '-' ? 0 : path)
@@ -101,12 +104,32 @@ function report({ plan, chosen, picks, blockedCount }, json) {
   return [summary(plan, chosen), '', fit(chosen), ...excluded, '', 'Suggested starts (UTC)', ...suggestions].join('\n')
 }
 
+function repairFailure(info) {
+  if (!info) return 'Repair requires an "at" time or repeat.starts for the confirmed meetings.'
+  const failures = info.issues.filter(issue => !issue.after)
+  const detail = failures.map(({date,shorter,suggestion}) => date + (shorter
+    ? ` (${shorter} min fits at ${suggestion.at} UTC)` : ' (even 15 min cannot fit)'))
+  const advice = info.shorter ? ' Use --strategy repair --allow-shorter to accept shorter meetings on those dates only.' : ''
+  return 'No repair fits all shifts and busy blocks on ' + detail.join(', ') + '.' + advice
+}
+
+function repairDetails({kept, moved, minutesMoved, shortened, issues}) {
+  return {kept, moved, minutesMoved, shortened, issues: issues.map(({date, before, after, deltaMinutes}) => ({
+    date, deltaMinutes, before: describe(before), after: describe(after),
+    duration: (after.end-after.start)/MINUTE,
+    affected: before.rows.filter(r => r.busy || r.outside).map(r => ({
+      label: r.person.label, blocked: r.busy, outsideMinutes: r.outside
+    }))
+  }))}
+}
+
 function unavailableStrategies(result) {
   const reasons = {}
   if (!result.fixed) reasons.fixed = 'No single UTC start avoids busy blocks in every week.'
   if (result.pinnedBlockedDates.length) {
     reasons.pinned = 'The pinned UTC start overlaps busy blocks on ' + result.pinnedBlockedDates.join(', ') + '.'
   }
+  if (!result.repair && result.repairInfo) reasons.repair = repairFailure(result.repairInfo)
   return reasons
 }
 
@@ -114,7 +137,7 @@ function seriesReport(result, strategy, json) {
   const { plan, weeks, truncated, blockedCount } = result
   const unavailable = unavailableStrategies(result)
   const { title, date, duration } = plan
-  const available = strategies.filter(name => result[name])
+  const available = STRATEGIES.filter(name => result[name])
   const { slots } = result[strategy]
   const comparison = {}
   for (const name of available) {
@@ -126,14 +149,15 @@ function seriesReport(result, strategy, json) {
       starts: slots.map(slot => slot.at)
     }
   }
+  const repair = strategy === 'repair' ? repairDetails(result.repairInfo) : undefined
   if (json) {
-    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, blockedCount, unavailable, comparison, chosen: slots.map(describe) }, null, 2)
+    return JSON.stringify({ title, date, duration, weeks, strategy, truncated, blockedCount, unavailable, comparison, repair, chosen: slots.map(describe) }, null, 2)
   }
 
   const lines = [
-    `${title} · ${weeks} weekly meetings · ${duration} min each`, '',
+    `${title} · ${weeks} weekly meetings · ${duration} min ${repair?.shortened ? 'requested' : 'each'}`, '',
     'Minutes outside working hours · Night counts 00:00–06:00 local',
-    'Strategy   Most per person   Total   Night   Conflicts   UTC changes'
+    'Strategy   Most per person   Total   Night   Conflicts   UTC transitions'
   ]
   for (const name of available) {
     const { worstOutsideMinutes, outsideMinutes, nightMinutes, conflicts, changes } = comparison[name]
@@ -147,6 +171,19 @@ function seriesReport(result, strategy, json) {
   if (slots.some(s => s.rows.some(r => isoDay(r.from.midnight) !== isoDay(s.start) || r.from.midnight !== r.to.midnight))) {
     lines.push('Check local dates before sharing. Some dates differ from the UTC start date.')
   }
+  if (repair) {
+    lines.push('', changeSummary(plan, result.repairInfo),
+      '', `${repair.minutesMoved} min total start displacement · ${repair.shortened} shortened`)
+    for (const {date, affected} of repair.issues) {
+      for (const {label, blocked, outsideMinutes} of affected) {
+        const reasons = [blocked && 'busy', outsideMinutes && `${outsideMinutes} min outside hours`].filter(Boolean)
+        lines.push(`  ${date} · ${label} · ${reasons.join(' · ')} at the original time`)
+      }
+    }
+    const kept = slots.filter((slot,k) => slot === result.repairInfo.original[k])
+    if (kept.length) lines.push('', 'Unchanged starts (UTC)', ...kept.map(s => '  ' + isoDay(s.start) + ' ' + s.at))
+    return lines.join('\n')
+  }
   lines.push('', `Cumulative minutes outside · ${strategy}`)
   plan.people.forEach((person, i) => lines.push(`  ${person.label} · ${result[strategy].totals[i]} min`))
   for (const slot of slots) {
@@ -155,8 +192,12 @@ function seriesReport(result, strategy, json) {
   return lines.join('\n')
 }
 
-function schedule(input, { weeks, strategy, json, busy }) {
+function schedule(input, { weeks, strategy, json, busy, ics, 'allow-shorter':allowShorter, 'changes-only':changesOnly }) {
   const defaults = repetition(input)
+  const name = strategy?.[0] ?? defaults?.strategy ?? (input?.at !== undefined ? 'pinned' : 'rotating')
+  if ((allowShorter || changesOnly) && name !== 'repair')
+    throw Error('Use --allow-shorter or --changes-only with --strategy repair.')
+  if (changesOnly && json) throw Error('Use --changes-only for an announcement or --json for the full report.')
   if (!weeks && !defaults) {
     if (strategy) throw Error('Use --strategy with --weeks or a repeating plan.')
     const meeting = build(addCalendars(input, busy))
@@ -169,14 +210,23 @@ function schedule(input, { weeks, strategy, json, busy }) {
   if (weeks && (weeks.length !== 1 || !/^\d+$/.test(weeks[0]) || count < 2 || count > MAX_WEEKS)) {
     throw Error(`Use --weeks once with an integer from 2 to ${MAX_WEEKS}.`)
   }
-  if (strategy && (strategy.length !== 1 || !strategies.includes(strategy[0]))) {
-    throw Error('Use --strategy once with rotating, daytime, fixed, naive or pinned.')
+  if (strategy && (strategy.length !== 1 || !STRATEGIES.includes(strategy[0]))) {
+    throw Error('Use --strategy once with rotating, daytime, fixed, naive, pinned or repair.')
   }
 
-  const result = series(addCalendars(input, busy, count), count)
-  const name = strategy?.[0] ?? defaults?.strategy ?? (result.plan.at !== undefined ? 'pinned' : 'rotating')
-  if (result.blockedDates.length) throw Error('Busy blocks leave no available UTC start on ' + result.blockedDates.join(', ') + '.')
+  const repeat = {...defaults, weeks:count, strategy:name}
+  if (allowShorter) repeat.allowShorter = true
+  if (name !== 'repair' && count !== defaults?.weeks) delete repeat.starts
+  const result = series({...addCalendars(input, busy, count), repeat}, count)
+  if (name === 'repair' && !result.repair) throw Error(repairFailure(result.repairInfo))
+  if (name !== 'repair' && result.blockedDates.length)
+    throw Error('Busy blocks leave no available UTC start on ' + result.blockedDates.join(', ') + '.')
   if (!result[name]) throw Error(unavailableStrategies(result)[name] ?? 'Pinned meetings require an "at" time in the plan.')
+  if (changesOnly) {
+    const selection = result.repairInfo.issues.map(issue => issue.after)
+    if (!selection.length && ics) throw Error('No meetings changed. There are no new events to export.')
+    return {plan:result.plan, selection, text:changeSummary(result.plan,result.repairInfo)}
+  }
   return { plan: result.plan, selection: result[name].slots, text: seriesReport(result, name, json) }
 }
 
@@ -186,6 +236,8 @@ function main() {
     options: {
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
+      'allow-shorter': { type: 'boolean' },
+      'changes-only': { type: 'boolean' },
       busy: { type: 'string', multiple: true },
       weeks: { type: 'string', multiple: true },
       strategy: { type: 'string', multiple: true },
